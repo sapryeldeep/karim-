@@ -22,7 +22,6 @@
             overflow-x: hidden;
         }
 
-        /* Responsive Sidebar for Mobile & Tablets */
         .sidebar { 
             width: var(--sidebar-width); 
             height: 100vh; 
@@ -58,13 +57,12 @@
             transition: all 0.3s ease-in-out;
         }
 
-        /* Tablets & Mobile Screens Optimizations (Under 992px) */
         @media (max-width: 991.98px) {
             .sidebar {
-                transform: translateX(100%); /* Hide sidebar offscreen */
+                transform: translateX(100%);
             }
             .sidebar.show-sidebar {
-                transform: translateX(0); /* Show on toggle */
+                transform: translateX(0);
             }
             .main-content {
                 margin-right: 0 !important;
@@ -91,7 +89,6 @@
         }
         .hidden { display: none !important; }
 
-        /* Dental Chart Styling */
         .tooth-btn { 
             width: 36px; 
             height: 42px; 
@@ -155,7 +152,6 @@
 </head>
 <body>
 
-    <!-- طبقة خلفية لإغلاق قائمة التابلت عند ضغط الخارجي -->
     <div id="sidebar-overlay" class="sidebar-overlay" onclick="toggleTabletSidebar()"></div>
 
     <!-- 1. تسجيل الدخول -->
@@ -180,7 +176,6 @@
     <!-- 2. النظام الرئيسي -->
     <div id="app-container" class="hidden">
         
-        <!-- القائمة الجانبية -->
         <div class="sidebar no-print" id="app-sidebar">
             <div class="px-3 mb-4 text-center position-relative">
                 <i class="fa-solid fa-tooth text-primary fs-3 mb-1"></i>
@@ -201,7 +196,6 @@
         </div>
 
         <div class="main-content">
-            <!-- Header bar with Tablet Toggle Button -->
             <div class="d-flex justify-content-between align-items-center mb-4 bg-white p-3 rounded-3 shadow-sm no-print">
                 <div class="d-flex align-items-center gap-3">
                     <button class="btn btn-primary tablet-toggle-btn" onclick="toggleTabletSidebar()">
@@ -221,7 +215,7 @@
                     <div class="col-lg-4 col-md-12 mb-3">
                         <div class="card p-3">
                             <h6 class="text-primary fw-bold mb-3" id="patient-form-title"><i class="fa-solid fa-user-plus me-1"></i> إضافة مريض لطابور اليوم</h6>
-                            <input type="hidden" id="edit-queue-index" value="-1">
+                            <input type="hidden" id="edit-queue-id" value="">
                             <div class="mb-2"><label class="small fw-bold">اسم المريض</label><input type="text" id="p-name" class="form-control form-control-sm"></div>
                             <div class="row mb-2">
                                 <div class="col-6"><label class="small fw-bold">العمر</label><input type="number" id="p-age" class="form-control form-control-sm"></div>
@@ -607,34 +601,81 @@
         </div>
     </div>
 
-    <!-- Firebase SDK Imports & Configuration -->
+    <!-- Firebase SDK Imports & Realtime Sync Logic -->
     <script type="module">
       import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-      import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics.js";
       import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-      // Firebase Config Object[cite: 1]
       const firebaseConfig = {
-        apiKey: "AIzaSyAvCr4l0zCZTKnvrpMo28bvbCf16uCGy5s",[cite: 1]
-        authDomain: "karimclinic-c48bc.firebaseapp.com",[cite: 1]
-        databaseURL: "https://karimclinic-c48bc-default-rtdb.firebaseio.com",[cite: 1]
-        projectId: "karimclinic-c48bc",[cite: 1]
-        storageBucket: "karimclinic-c48bc.firebasestorage.app",[cite: 1]
-        messagingSenderId: "545484409558",[cite: 1]
-        appId: "1:545484409558:web:e0e78fc02677c83a089777",[cite: 1]
-        measurementId: "G-FZWX560QZX"[cite: 1]
+        apiKey: "AIzaSyAvCr4l0zCZTKnvrpMo28bvbCf16uCGy5s",
+        authDomain: "karimclinic-c48bc.firebaseapp.com",
+        databaseURL: "https://karimclinic-c48bc-default-rtdb.firebaseio.com",
+        projectId: "karimclinic-c48bc",
+        storageBucket: "karimclinic-c48bc.firebasestorage.app",
+        messagingSenderId: "545484409558",
+        appId: "1:545484409558:web:e0e78fc02677c83a089777",
+        measurementId: "G-FZWX560QZX"
       };
 
-      // Initialize Firebase
       const app = initializeApp(firebaseConfig);
-      const analytics = getAnalytics(app);
       const db = getDatabase(app);
 
-      // Export DB connection globally so normal script functions can sync data when needed
-      window.firebaseDB = db;
-      window.fbRef = ref;
-      window.fbSet = set;
-      window.fbOnValue = onValue;
+      // Global state synced with Firebase
+      window.clinicData = {
+          users: [
+              { name: "د. كريم السبعي", user: "karim", pass: "karim20", role: "admin", perms: ['queue','archive','patients','appointments','finance','rx','settings','staff'] },
+              { name: "السكرتارية", user: "staff", pass: "123456", role: "reception", perms: ['queue','archive','patients','appointments','rx'] }
+          ],
+          drugs: [
+              { name: "Amoxicillin 500mg", dose: "كبسولة كل 8 ساعات بعد الأكل" },
+              { name: "Cataflam 50mg", dose: "قرص عند اللزوم بعد الأكل" },
+              { name: "Augmentin 1g", dose: "قرص كل 12 ساعة بعد الأكل" }
+          ],
+          services: [
+              { name: "كشف جديد", price: 200 },
+              { name: "استشارة / إعادة", price: 50 },
+              { name: "حشو عصب", price: 800 },
+              { name: "حشو عادي / ملغم / تجميلي", price: 500 },
+              { name: "تنظيف جير وتلميع", price: 400 },
+              { name: "خلع سن / ضرس", price: 300 }
+          ],
+          queue: [],
+          archive: [],
+          appointments: [],
+          activityLogs: [],
+          rxStore: {},
+          lastDate: ""
+      };
+
+      // Sync data changes to Firebase
+      window.saveToFirebase = function() {
+          set(ref(db, 'clinicData'), window.clinicData);
+      };
+
+      // Realtime listener from Firebase
+      onValue(ref(db, 'clinicData'), (snapshot) => {
+          const data = snapshot.val();
+          if (data) {
+              window.clinicData.users = data.users || window.clinicData.users;
+              window.clinicData.drugs = data.drugs || window.clinicData.drugs;
+              window.clinicData.services = data.services || window.clinicData.services;
+              window.clinicData.queue = data.queue || [];
+              window.clinicData.archive = data.archive || [];
+              window.clinicData.appointments = data.appointments || [];
+              window.clinicData.activityLogs = data.activityLogs || [];
+              window.clinicData.rxStore = data.rxStore || {};
+              window.clinicData.lastDate = data.lastDate || "";
+          } else {
+              // Initialize remote DB if empty
+              window.saveToFirebase();
+          }
+
+          // Trigger UI refresh if user is logged in
+          if (window.currentUser) {
+              checkDailyAutoReset();
+              renderAllUI();
+          }
+      });
     </script>
 
     <!-- App Logic Script -->
@@ -646,37 +687,10 @@
             overlay.classList.toggle('active');
         }
 
-        let users = JSON.parse(localStorage.getItem('clinic_users')) || [
-            { name: "د. كريم السبعي", user: "karim", pass: "karim20", role: "admin", perms: ['queue','archive','patients','appointments','finance','rx','settings','staff'] },
-            { name: "السكرتارية", user: "staff", pass: "123456", role: "reception", perms: ['queue','archive','patients','appointments','rx'] }
-        ];
-
-        let drugsDB = JSON.parse(localStorage.getItem('clinic_drugs')) || [
-            { name: "Amoxicillin 500mg", dose: "كبسولة كل 8 ساعات بعد الأكل" },
-            { name: "Cataflam 50mg", dose: "قرص عند اللزوم بعد الأكل" },
-            { name: "Augmentin 1g", dose: "قرص كل 12 ساعة بعد الأكل" }
-        ];
-
-        let servicesDB = JSON.parse(localStorage.getItem('clinic_services')) || [
-            { name: "كشف جديد", price: 200 },
-            { name: "استشارة / إعادة", price: 50 },
-            { name: "حشو عصب", price: 800 },
-            { name: "حشو عادي / ملغم / تجميلي", price: 500 },
-            { name: "تنظيف جير وتلميع", price: 400 },
-            { name: "خلع سن / ضرس", price: 300 }
-        ];
-
-        let queue = JSON.parse(localStorage.getItem('clinic_queue')) || [];
-        let archive = JSON.parse(localStorage.getItem('clinic_archive')) || [];
-        let appointments = JSON.parse(localStorage.getItem('clinic_appointments')) || [];
-        let activityLogs = JSON.parse(localStorage.getItem('clinic_activity_logs')) || [];
-        let rxStore = JSON.parse(localStorage.getItem('clinic_rx_store')) || {};
-        let lastSystemDate = localStorage.getItem('clinic_last_date') || "";
-
-        let currentUser = null;
-        let activeProfilePatient = null;
-        let profSelectedToothNum = null;
-        let activeRxDrugsList = [];
+        window.currentUser = null;
+        window.activeProfilePatient = null;
+        window.profSelectedToothNum = null;
+        window.activeRxDrugsList = [];
 
         function getTodayISO() {
             const now = new Date();
@@ -695,71 +709,74 @@
             const today = getTodayISO();
             document.getElementById('system-today-date').innerText = today;
 
-            if (lastSystemDate !== "" && lastSystemDate !== today) {
-                if (queue.length > 0) {
-                    archive.unshift(...queue);
-                    localStorage.setItem('clinic_archive', JSON.stringify(archive));
-                    queue = [];
-                    localStorage.setItem('clinic_queue', JSON.stringify(queue));
-                    logActivity('تصفير يومي تلقائي', `تصفير طابور يوم (${lastSystemDate}) ونقل (${queue.length}) سجل للأرشيف`);
+            if (window.clinicData.lastDate !== "" && window.clinicData.lastDate !== today) {
+                if (window.clinicData.queue.length > 0) {
+                    window.clinicData.archive.unshift(...window.clinicData.queue);
+                    window.clinicData.queue = [];
+                    logActivity('تصفير يومي تلقائي', `تصفير طابور يوم (${window.clinicData.lastDate}) ونقل السجلات للأرشيف`);
                 }
             }
-            lastSystemDate = today;
-            localStorage.setItem('clinic_last_date', today);
+            window.clinicData.lastDate = today;
+            window.saveToFirebase();
         }
 
         function logActivity(action, details) {
-            if (!currentUser) return;
+            if (!window.currentUser) return;
             const logItem = {
-                id: activityLogs.length + 1,
-                userName: currentUser.name,
+                id: window.clinicData.activityLogs.length + 1,
+                userName: window.currentUser.name,
                 action: action,
                 details: details,
                 timestamp: getFormattedDateTime()
             };
-            activityLogs.unshift(logItem);
-            localStorage.setItem('clinic_activity_logs', JSON.stringify(activityLogs));
-            renderActivityLogs();
+            window.clinicData.activityLogs.unshift(logItem);
+            window.saveToFirebase();
         }
 
         function handleLogin() {
             const u = document.getElementById('username').value.trim();
             const p = document.getElementById('password').value.trim();
-            const found = users.find(x => x.user === u && x.pass === p);
+            const found = window.clinicData.users.find(x => x.user === u && x.pass === p);
 
             if (found) {
-                currentUser = found;
+                window.currentUser = found;
                 document.getElementById('login-section').classList.add('hidden');
                 document.getElementById('app-container').classList.remove('hidden');
-                document.getElementById('current-user-name').innerText = currentUser.name;
-                document.getElementById('user-role-badge').innerText = currentUser.role === 'admin' ? 'طبيب / مدير' : 'استقبال';
+                document.getElementById('current-user-name').innerText = window.currentUser.name;
+                document.getElementById('user-role-badge').innerText = window.currentUser.role === 'admin' ? 'طبيب / مدير' : 'استقبال';
 
                 checkDailyAutoReset();
-                logActivity('تسجيل دخول', `قام الموظف (${currentUser.name}) بتسجيل الدخول`);
-
+                logActivity('تسجيل دخول', `قام الموظف (${window.currentUser.name}) بتسجيل الدخول`);
                 applyPermissions();
                 initProfDentalChart();
-                renderServicesSelect();
-                renderQueue();
-                renderArchiveTable(getCombinedAllRecords());
-                renderPatientsDir();
-                renderAppointments();
-                renderFinance();
-                renderDrugsSettings();
-                renderServicesSettings();
-                renderStaff();
-                renderActivityLogs();
-                populateRxPatients();
-                populateRxDrugsSelect();
-                bindRxCustomizer();
+                renderAllUI();
             } else {
                 document.getElementById('login-error').innerText = "بيانات الدخول غير صحيحة!";
                 document.getElementById('login-error').classList.remove('hidden');
             }
         }
 
+        function renderAllUI() {
+            renderServicesSelect();
+            renderQueue();
+            renderArchiveTable(getCombinedAllRecords());
+            renderPatientsDir();
+            renderAppointments();
+            renderFinance();
+            renderDrugsSettings();
+            renderServicesSettings();
+            renderStaff();
+            renderActivityLogs();
+            populateRxPatients();
+            populateRxDrugsSelect();
+            bindRxCustomizer();
+            if(window.activeProfilePatient) {
+                openPatientProfile(window.activeProfilePatient);
+            }
+        }
+
         function applyPermissions() {
-            const p = currentUser.perms || [];
+            const p = window.currentUser.perms || [];
             if(!p.includes('queue')) document.querySelectorAll('.nav-sec-queue').forEach(e => e.classList.add('hidden'));
             if(!p.includes('archive')) document.querySelectorAll('.nav-sec-archive').forEach(e => e.classList.add('hidden'));
             if(!p.includes('patients')) document.querySelectorAll('.nav-sec-patients').forEach(e => e.classList.add('hidden'));
@@ -767,7 +784,7 @@
             if(!p.includes('finance')) document.querySelectorAll('.nav-sec-finance').forEach(e => e.classList.add('hidden'));
             if(!p.includes('rx')) document.querySelectorAll('.nav-sec-rx').forEach(e => e.classList.add('hidden'));
             if(!p.includes('settings')) document.querySelectorAll('.nav-sec-settings').forEach(e => e.classList.add('hidden'));
-            if(currentUser.role !== 'admin') document.querySelectorAll('.admin-only').forEach(e => e.classList.add('hidden'));
+            if(window.currentUser.role !== 'admin') document.querySelectorAll('.admin-only').forEach(e => e.classList.add('hidden'));
         }
 
         function switchTab(tabName, el) {
@@ -776,7 +793,6 @@
             document.getElementById(`tab-${tabName}`).classList.remove('hidden');
             if(el) el.classList.add('active');
             
-            // Auto-close sidebar on tablet selection
             if (window.innerWidth < 992) {
                 toggleTabletSidebar();
             }
@@ -785,7 +801,7 @@
         function renderServicesSelect() {
             const sel = document.getElementById('p-service-select');
             sel.innerHTML = '<option value="">اختر الخدمة...</option>';
-            servicesDB.forEach(s => sel.innerHTML += `<option value="${s.name}" data-price="${s.price}">${s.name} (${s.price} EGP)</option>`);
+            window.clinicData.services.forEach(s => sel.innerHTML += `<option value="${s.name}" data-price="${s.price}">${s.name} (${s.price} EGP)</option>`);
         }
 
         function autoFillPrice() {
@@ -798,7 +814,7 @@
         }
 
         function savePatientToQueue() {
-            const editIdx = parseInt(document.getElementById('edit-queue-index').value);
+            const editId = document.getElementById('edit-queue-id').value;
             const name = document.getElementById('p-name').value.trim();
             const age = document.getElementById('p-age').value.trim();
             const phone = document.getElementById('p-phone').value.trim();
@@ -810,36 +826,36 @@
 
             if(!name || !phone) { alert("أدخل اسم المريض والهاتف!"); return; }
 
-            if(editIdx >= 0) {
-                queue[editIdx].name = name;
-                queue[editIdx].age = age;
-                queue[editIdx].phone = phone;
-                queue[editIdx].service = service;
-                queue[editIdx].total = total;
-                queue[editIdx].paid = paid;
-                queue[editIdx].due = total - paid;
-                document.getElementById('edit-queue-index').value = "-1";
+            if(editId !== "") {
+                let item = window.clinicData.queue.find(x => x.id == editId);
+                if(item) {
+                    item.name = name;
+                    item.age = age;
+                    item.phone = phone;
+                    item.service = service;
+                    item.total = total;
+                    item.paid = paid;
+                    item.due = total - paid;
+                }
+                document.getElementById('edit-queue-id').value = "";
                 document.getElementById('save-p-btn').innerText = "إضافة لطابور اليوم";
                 logActivity('تعديل مريض', `تعديل بيانات المريض (${name}) بالطابور اليومي`);
             } else {
                 let chartData = {};
                 for(let i=1; i<=32; i++) chartData[i] = { cond: 'normal', note: '' };
-                queue.push({ id: Date.now(), name, age, phone, service, total, paid, due: total - paid, status: 'waiting', chart: chartData, isoDate: isoDate, date: dateTimeFormatted });
+                window.clinicData.queue.push({ id: Date.now(), name, age, phone, service, total, paid, due: total - paid, status: 'waiting', chart: chartData, isoDate: isoDate, date: dateTimeFormatted });
                 logActivity('إضافة مريض للطابور', `إضافة المريض (${name}) لطابور يوم (${isoDate})`);
             }
 
-            localStorage.setItem('clinic_queue', JSON.stringify(queue));
+            window.saveToFirebase();
             resetPatientForm();
-            renderQueue();
-            renderPatientsDir();
-            renderFinance();
-            renderArchiveTable(getCombinedAllRecords());
-            populateRxPatients();
+            renderAllUI();
         }
 
-        function editQueuePatient(idx) {
-            const p = queue[idx];
-            document.getElementById('edit-queue-index').value = idx;
+        function editQueuePatient(id) {
+            const p = window.clinicData.queue.find(x => x.id == id);
+            if(!p) return;
+            document.getElementById('edit-queue-id').value = p.id;
             document.getElementById('p-name').value = p.name;
             document.getElementById('p-age').value = p.age;
             document.getElementById('p-phone').value = p.phone;
@@ -849,22 +865,24 @@
             document.getElementById('save-p-btn').innerText = "تحديث بيانات المريض";
         }
 
-        function removeFromQueue(idx) {
-            if(confirm(`هل أنت تأكد من حذف المريض (${queue[idx].name}) من طابور اليوم؟`)) {
-                logActivity('حذف مريض من الطابور', `حذف (${queue[idx].name}) من طابور اليوم`);
-                queue.splice(idx, 1);
-                localStorage.setItem('clinic_queue', JSON.stringify(queue));
-                renderQueue();
-                renderPatientsDir();
-                renderFinance();
+        function removeFromQueue(id) {
+            const item = window.clinicData.queue.find(x => x.id == id);
+            if(!item) return;
+            if(confirm(`هل أنت تأكد من حذف المريض (${item.name}) من طابور اليوم؟`)) {
+                logActivity('حذف مريض من الطابور', `حذف (${item.name}) من طابور اليوم`);
+                window.clinicData.queue = window.clinicData.queue.filter(x => x.id != id);
+                window.saveToFirebase();
+                renderAllUI();
             }
         }
 
-        function finishExam(idx) {
-            queue[idx].status = 'done';
-            localStorage.setItem('clinic_queue', JSON.stringify(queue));
-            logActivity('إنهاء كشف', `إنهاء كشف المريض (${queue[idx].name})`);
-            renderQueue();
+        function finishExam(id) {
+            const item = window.clinicData.queue.find(x => x.id == id);
+            if(!item) return;
+            item.status = 'done';
+            window.saveToFirebase();
+            logActivity('إنهاء كشف', `إنهاء كشف المريض (${item.name})`);
+            renderAllUI();
         }
 
         function resetPatientForm() {
@@ -878,7 +896,7 @@
         function renderQueue() {
             const tbody = document.getElementById('queue-tbody');
             tbody.innerHTML = '';
-            queue.forEach((p, i) => {
+            window.clinicData.queue.forEach((p, i) => {
                 let badge = `<span class="badge bg-warning text-dark">في الانتظار</span>`;
                 if(p.status === 'in') badge = `<span class="badge bg-primary">داخل العيادة</span>`;
                 if(p.status === 'done') badge = `<span class="badge bg-secondary">تم الكشف</span>`;
@@ -893,16 +911,16 @@
                     <td>${badge}</td>
                     <td>
                         <button onclick="switchTab('patients'); openPatientProfile('${p.name}')" class="btn btn-sm btn-outline-primary py-0" title="ملف المريض"><i class="fa-solid fa-user-gear"></i></button>
-                        <button onclick="editQueuePatient(${i})" class="btn btn-sm btn-outline-secondary py-0" title="تعديل"><i class="fa-solid fa-pen"></i></button>
-                        <button onclick="removeFromQueue(${i})" class="btn btn-sm btn-outline-danger py-0" title="حذف من الطابور"><i class="fa-solid fa-trash"></i></button>
-                        ${p.status !== 'done' ? `<button onclick="finishExam(${i})" class="btn btn-sm btn-outline-success py-0"><i class="fa-solid fa-check me-1"></i>إنهاء</button>` : ''}
+                        <button onclick="editQueuePatient(${p.id})" class="btn btn-sm btn-outline-secondary py-0" title="تعديل"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="removeFromQueue(${p.id})" class="btn btn-sm btn-outline-danger py-0" title="حذف من الطابور"><i class="fa-solid fa-trash"></i></button>
+                        ${p.status !== 'done' ? `<button onclick="finishExam(${p.id})" class="btn btn-sm btn-outline-success py-0"><i class="fa-solid fa-check me-1"></i>إنهاء</button>` : ''}
                     </td>
                 </tr>`;
             });
         }
 
         function getCombinedAllRecords() {
-            return [...queue, ...archive];
+            return [...window.clinicData.queue, ...window.clinicData.archive];
         }
 
         function renderArchiveTable(records) {
@@ -955,15 +973,12 @@
         function deleteSingleArchiveRecord(id) {
             if(!confirm("هل أنت تأكد من حذف هذا الكشف المؤرشف نهائياً؟")) return;
 
-            queue = queue.filter(x => x.id !== id);
-            archive = archive.filter(x => x.id !== id);
-            localStorage.setItem('clinic_queue', JSON.stringify(queue));
-            localStorage.setItem('clinic_archive', JSON.stringify(archive));
+            window.clinicData.queue = window.clinicData.queue.filter(x => x.id !== id);
+            window.clinicData.archive = window.clinicData.archive.filter(x => x.id !== id);
+            window.saveToFirebase();
 
             logActivity('حذف سجل من الأرشيف', `حذف كشف مؤرشف برقم (${id})`);
-            searchArchive();
-            renderPatientsDir();
-            renderFinance();
+            renderAllUI();
         }
 
         function renderPatientsDir() {
@@ -1003,7 +1018,7 @@
             if(pVisits.length === 0) return;
 
             const p = pVisits[0];
-            activeProfilePatient = name;
+            window.activeProfilePatient = name;
 
             document.getElementById('patient-profile-empty').classList.add('hidden');
             document.getElementById('patient-profile-card').classList.remove('hidden');
@@ -1018,26 +1033,20 @@
         }
 
         function deletePatientCompletely() {
-            if(!activeProfilePatient) return;
-            if(confirm(`تحذير:\nهل أنت متأكد من حذف المريض (${activeProfilePatient}) وكافة كشوفاته كلياً؟`)) {
-                queue = queue.filter(x => x.name !== activeProfilePatient);
-                archive = archive.filter(x => x.name !== activeProfilePatient);
-                delete rxStore[activeProfilePatient];
+            if(!window.activeProfilePatient) return;
+            if(confirm(`تحذير:\nهل أنت متأكد من حذف المريض (${window.activeProfilePatient}) وكافة كشوفاته كلياً؟`)) {
+                window.clinicData.queue = window.clinicData.queue.filter(x => x.name !== window.activeProfilePatient);
+                window.clinicData.archive = window.clinicData.archive.filter(x => x.name !== window.activeProfilePatient);
+                delete window.clinicData.rxStore[window.activeProfilePatient];
 
-                localStorage.setItem('clinic_queue', JSON.stringify(queue));
-                localStorage.setItem('clinic_archive', JSON.stringify(archive));
-                localStorage.setItem('clinic_rx_store', JSON.stringify(rxStore));
-
-                logActivity('حذف مريض كلياً', `حذف المريض (${activeProfilePatient}) كلياً`);
+                window.saveToFirebase();
+                logActivity('حذف مريض كلياً', `حذف المريض (${window.activeProfilePatient}) كلياً`);
 
                 document.getElementById('patient-profile-card').classList.add('hidden');
                 document.getElementById('patient-profile-empty').classList.remove('hidden');
+                window.activeProfilePatient = null;
 
-                renderQueue();
-                renderArchiveTable(getCombinedAllRecords());
-                renderPatientsDir();
-                renderFinance();
-                populateRxPatients();
+                renderAllUI();
             }
         }
 
@@ -1074,7 +1083,7 @@
         }
 
         function editPatientAccountDetails(recordId) {
-            let item = queue.find(x => x.id === recordId) || archive.find(x => x.id === recordId);
+            let item = window.clinicData.queue.find(x => x.id === recordId) || window.clinicData.archive.find(x => x.id === recordId);
             if (!item) return;
 
             const newTotalStr = prompt(`[تعديل الحسابات] - أدخل المبلغ المطلوب للإجراء (${item.service}):`, item.total);
@@ -1086,20 +1095,14 @@
             item.paid = parseFloat(newPaidStr) || 0;
             item.due = item.total - item.paid;
 
-            localStorage.setItem('clinic_queue', JSON.stringify(queue));
-            localStorage.setItem('clinic_archive', JSON.stringify(archive));
+            window.saveToFirebase();
             logActivity('تعديل حساب مريض', `تعديل حساب المريض (${item.name})`);
-
-            renderQueue();
-            renderArchiveTable(getCombinedAllRecords());
-            renderPatientsDir();
-            renderFinance();
-            openPatientProfile(item.name);
+            renderAllUI();
         }
 
         function addExtraServiceToPatient() {
-            if (!activeProfilePatient) return;
-            const pVisits = getCombinedAllRecords().filter(x => x.name === activeProfilePatient);
+            if (!window.activeProfilePatient) return;
+            const pVisits = getCombinedAllRecords().filter(x => x.name === window.activeProfilePatient);
             if (pVisits.length === 0) return;
             const ref = pVisits[0];
 
@@ -1123,13 +1126,10 @@
                 date: getFormattedDateTime()
             };
 
-            queue.push(newRec);
-            localStorage.setItem('clinic_queue', JSON.stringify(queue));
+            window.clinicData.queue.push(newRec);
+            window.saveToFirebase();
             logActivity('إضافة خدمة لمريض', `إضافة خدمة (${servName}) للمريض (${ref.name})`);
-            renderQueue();
-            renderPatientsDir();
-            renderFinance();
-            openPatientProfile(ref.name);
+            renderAllUI();
         }
 
         function initProfDentalChart() {
@@ -1155,14 +1155,14 @@
         }
 
         function selectProfTooth(num) {
-            if(!activeProfilePatient) return;
-            profSelectedToothNum = num;
+            if(!window.activeProfilePatient) return;
+            window.profSelectedToothNum = num;
             document.getElementById('prof-tooth-num-disp').innerText = num;
             document.getElementById('prof-tooth-cond').disabled = false;
             document.getElementById('prof-tooth-note').disabled = false;
             document.getElementById('prof-save-tooth-btn').disabled = false;
 
-            const pVisits = getCombinedAllRecords().filter(x => x.name === activeProfilePatient);
+            const pVisits = getCombinedAllRecords().filter(x => x.name === window.activeProfilePatient);
             const chart = pVisits[0].chart || {};
             const t = chart[num] || { cond: 'normal', note: '' };
 
@@ -1171,33 +1171,32 @@
         }
 
         function saveProfToothDetails() {
-            if(!activeProfilePatient || profSelectedToothNum === null) return;
+            if(!window.activeProfilePatient || window.profSelectedToothNum === null) return;
             const cond = document.getElementById('prof-tooth-cond').value;
             const note = document.getElementById('prof-tooth-note').value;
 
             const updateChart = (arr) => {
                 arr.forEach(p => {
-                    if(p.name === activeProfilePatient) {
+                    if(p.name === window.activeProfilePatient) {
                         if(!p.chart) p.chart = {};
-                        p.chart[profSelectedToothNum] = { cond, note };
+                        p.chart[window.profSelectedToothNum] = { cond, note };
                     }
                 });
             };
 
-            updateChart(queue);
-            updateChart(archive);
+            updateChart(window.clinicData.queue);
+            updateChart(window.clinicData.archive);
 
-            localStorage.setItem('clinic_queue', JSON.stringify(queue));
-            localStorage.setItem('clinic_archive', JSON.stringify(archive));
-            logActivity('تحديث السن', `تحديث السن رقم (${profSelectedToothNum}) للمريض (${activeProfilePatient})`);
-            openPatientProfile(activeProfilePatient);
+            window.saveToFirebase();
+            logActivity('تحديث السن', `تحديث السن رقم (${window.profSelectedToothNum}) للمريض (${window.activeProfilePatient})`);
+            openPatientProfile(window.activeProfilePatient);
             alert("تم حفظ وتحديث السن بنجاح!");
         }
 
         function renderPatientRxHistory(name) {
             const container = document.getElementById('prof-rx-container');
             container.innerHTML = '';
-            const rxList = rxStore[name] || [];
+            const rxList = window.clinicData.rxStore[name] || [];
 
             if(rxList.length === 0) {
                 container.innerHTML = '<p class="text-muted">لا توجد روشتات مسجلة سابقة لهذا المريض.</p>';
@@ -1218,20 +1217,20 @@
         }
 
         function editCurrentPatientRxFromProfile() {
-            if(!activeProfilePatient) return;
+            if(!window.activeProfilePatient) return;
             switchTab('prescription');
-            document.getElementById('rx-patient-select').value = activeProfilePatient;
-            document.getElementById('rx-out-name').innerText = activeProfilePatient;
+            document.getElementById('rx-patient-select').value = window.activeProfilePatient;
+            document.getElementById('rx-out-name').innerText = window.activeProfilePatient;
             document.getElementById('rx-out-date').innerText = getFormattedDateTime();
 
-            const rxList = rxStore[activeProfilePatient] || [];
+            const rxList = window.clinicData.rxStore[window.activeProfilePatient] || [];
             if(rxList.length > 0) {
                 const last = rxList[rxList.length - 1];
                 document.getElementById('rx-diag').value = last.diag;
                 document.getElementById('rx-out-diag').innerText = last.diag;
-                activeRxDrugsList = Array.isArray(last.drugs) ? [...last.drugs] : parseDrugsTextToArray(last.drugs);
+                window.activeRxDrugsList = Array.isArray(last.drugs) ? [...last.drugs] : parseDrugsTextToArray(last.drugs);
             } else {
-                activeRxDrugsList = [];
+                window.activeRxDrugsList = [];
             }
             renderActiveRxDrugsList();
         }
@@ -1241,12 +1240,12 @@
             document.getElementById('rx-patient-select').value = name;
             document.getElementById('rx-out-name').innerText = name;
             
-            const rx = rxStore[name][rxIdx];
+            const rx = window.clinicData.rxStore[name][rxIdx];
             document.getElementById('rx-diag').value = rx.diag;
             document.getElementById('rx-out-diag').innerText = rx.diag;
             document.getElementById('rx-out-date').innerText = rx.date || getFormattedDateTime();
             
-            activeRxDrugsList = Array.isArray(rx.drugs) ? [...rx.drugs] : parseDrugsTextToArray(rx.drugs);
+            window.activeRxDrugsList = Array.isArray(rx.drugs) ? [...rx.drugs] : parseDrugsTextToArray(rx.drugs);
             renderActiveRxDrugsList();
         }
 
@@ -1259,14 +1258,14 @@
         }
 
         function payExtraFromProfile() {
-            if(!activeProfilePatient) return;
-            const amt = prompt(`أدخل المبلغ المحصل لحساب المريض (${activeProfilePatient}):`);
+            if(!window.activeProfilePatient) return;
+            const amt = prompt(`أدخل المبلغ المحصل لحساب المريض (${window.activeProfilePatient}):`);
             if(amt && !isNaN(amt)) {
                 let rem = parseFloat(amt);
                 const payLogic = (arr) => {
                     arr.forEach(p => {
                         let due = p.total - p.paid;
-                        if(p.name === activeProfilePatient && due > 0 && rem > 0) {
+                        if(p.name === window.activeProfilePatient && due > 0 && rem > 0) {
                             let pay = Math.min(due, rem);
                             p.paid += pay;
                             p.due -= pay;
@@ -1275,16 +1274,12 @@
                     });
                 };
 
-                payLogic(queue);
-                payLogic(archive);
+                payLogic(window.clinicData.queue);
+                payLogic(window.clinicData.archive);
 
-                localStorage.setItem('clinic_queue', JSON.stringify(queue));
-                localStorage.setItem('clinic_archive', JSON.stringify(archive));
-                logActivity('تحصيل دفعة مالية', `تحصيل (${amt} EGP) من المريض (${activeProfilePatient})`);
-                renderQueue();
-                renderPatientsDir();
-                renderFinance();
-                openPatientProfile(activeProfilePatient);
+                window.saveToFirebase();
+                logActivity('تحصيل دفعة مالية', `تحصيل (${amt} EGP) من المريض (${window.activeProfilePatient})`);
+                renderAllUI();
                 alert("تم تحصيل المبلغ بنجاح!");
             }
         }
@@ -1295,8 +1290,8 @@
             const date = document.getElementById('app-date').value;
             const time = document.getElementById('app-time').value;
             if(!name || !date) { alert("أدخل بيانات الحجز!"); return; }
-            appointments.push({ id: Date.now(), name, phone, date, time });
-            localStorage.setItem('clinic_appointments', JSON.stringify(appointments));
+            window.clinicData.appointments.push({ id: Date.now(), name, phone, date, time });
+            window.saveToFirebase();
             logActivity('حجز مسبق', `حجز جديد للمريض (${name}) بتاريخ (${date})`);
             renderAppointments();
             document.getElementById('app-name').value = '';
@@ -1309,7 +1304,7 @@
         function renderAppointments() {
             const tbody = document.getElementById('app-tbody');
             tbody.innerHTML = '';
-            appointments.forEach((a, i) => {
+            window.clinicData.appointments.forEach((a, i) => {
                 tbody.innerHTML += `<tr>
                     <td><strong>${a.name}</strong></td>
                     <td>${a.phone}</td>
@@ -1324,16 +1319,16 @@
         }
 
         function deleteAppointment(idx) {
-            if(confirm(`هل أنت تأكد من حذف حجز المريض (${appointments[idx].name})؟`)) {
-                logActivity('حذف حجز', `حذف حجز المريض (${appointments[idx].name})`);
-                appointments.splice(idx, 1);
-                localStorage.setItem('clinic_appointments', JSON.stringify(appointments));
+            if(confirm(`هل أنت تأكد من حذف حجز المريض (${window.clinicData.appointments[idx].name})؟`)) {
+                logActivity('حذف حجز', `حذف حجز المريض (${window.clinicData.appointments[idx].name})`);
+                window.clinicData.appointments.splice(idx, 1);
+                window.saveToFirebase();
                 renderAppointments();
             }
         }
 
         function checkInApp(idx) {
-            const a = appointments[idx];
+            const a = window.clinicData.appointments[idx];
             document.getElementById('p-name').value = a.name;
             document.getElementById('p-phone').value = a.phone;
             logActivity('تحويل حجز', `تحويل الحجز للمريض (${a.name}) إلى الطابور`);
@@ -1363,7 +1358,7 @@
         }
 
         function payExtraFromFinance(patientName) {
-            activeProfilePatient = patientName;
+            window.activeProfilePatient = patientName;
             payExtraFromProfile();
         }
 
@@ -1371,8 +1366,8 @@
             const name = document.getElementById('drug-name-in').value.trim();
             const dose = document.getElementById('drug-dose-in').value.trim();
             if(!name) return;
-            drugsDB.push({ name, dose });
-            localStorage.setItem('clinic_drugs', JSON.stringify(drugsDB));
+            window.clinicData.drugs.push({ name, dose });
+            window.saveToFirebase();
             renderDrugsSettings();
             populateRxDrugsSelect();
             document.getElementById('drug-name-in').value = '';
@@ -1382,19 +1377,24 @@
         function renderDrugsSettings() {
             const tbody = document.getElementById('drugs-settings-tbody');
             tbody.innerHTML = '';
-            drugsDB.forEach((d, i) => {
+            window.clinicData.drugs.forEach((d, i) => {
                 tbody.innerHTML += `<tr><td><strong>${d.name}</strong></td><td>${d.dose}</td><td><button onclick="deleteDrug(${i})" class="btn btn-danger btn-sm py-0"><i class="fa-solid fa-trash"></i></button></td></tr>`;
             });
         }
 
-        function deleteDrug(i) { drugsDB.splice(i, 1); localStorage.setItem('clinic_drugs', JSON.stringify(drugsDB)); renderDrugsSettings(); populateRxDrugsSelect(); }
+        function deleteDrug(i) {
+            window.clinicData.drugs.splice(i, 1);
+            window.saveToFirebase();
+            renderDrugsSettings();
+            populateRxDrugsSelect();
+        }
 
         function addServiceSetting() {
             const name = document.getElementById('serv-name-in').value.trim();
             const price = parseFloat(document.getElementById('serv-price-in').value) || 0;
             if(!name) return;
-            servicesDB.push({ name, price });
-            localStorage.setItem('clinic_services', JSON.stringify(servicesDB));
+            window.clinicData.services.push({ name, price });
+            window.saveToFirebase();
             renderServicesSettings();
             renderServicesSelect();
             document.getElementById('serv-name-in').value = '';
@@ -1404,12 +1404,17 @@
         function renderServicesSettings() {
             const tbody = document.getElementById('services-settings-tbody');
             tbody.innerHTML = '';
-            servicesDB.forEach((s, i) => {
+            window.clinicData.services.forEach((s, i) => {
                 tbody.innerHTML += `<tr><td><strong>${s.name}</strong></td><td>${s.price} EGP</td><td><button onclick="deleteService(${i})" class="btn btn-danger btn-sm py-0"><i class="fa-solid fa-trash"></i></button></td></tr>`;
             });
         }
 
-        function deleteService(i) { servicesDB.splice(i, 1); localStorage.setItem('clinic_services', JSON.stringify(servicesDB)); renderServicesSettings(); renderServicesSelect(); }
+        function deleteService(i) {
+            window.clinicData.services.splice(i, 1);
+            window.saveToFirebase();
+            renderServicesSettings();
+            renderServicesSelect();
+        }
 
         function populateRxPatients() {
             const sel = document.getElementById('rx-patient-select');
@@ -1421,13 +1426,13 @@
                 document.getElementById('rx-out-name').innerText = this.value || '------------------';
                 document.getElementById('rx-out-date').innerText = getFormattedDateTime();
                 
-                if(this.value && rxStore[this.value] && rxStore[this.value].length > 0) {
-                    const last = rxStore[this.value][rxStore[this.value].length - 1];
+                if(this.value && window.clinicData.rxStore[this.value] && window.clinicData.rxStore[this.value].length > 0) {
+                    const last = window.clinicData.rxStore[this.value][window.clinicData.rxStore[this.value].length - 1];
                     document.getElementById('rx-diag').value = last.diag;
                     document.getElementById('rx-out-diag').innerText = last.diag;
-                    activeRxDrugsList = Array.isArray(last.drugs) ? [...last.drugs] : parseDrugsTextToArray(last.drugs);
+                    window.activeRxDrugsList = Array.isArray(last.drugs) ? [...last.drugs] : parseDrugsTextToArray(last.drugs);
                 } else {
-                    activeRxDrugsList = [];
+                    window.activeRxDrugsList = [];
                 }
                 renderActiveRxDrugsList();
             };
@@ -1437,14 +1442,14 @@
         function populateRxDrugsSelect() {
             const sel = document.getElementById('rx-drug-selector');
             sel.innerHTML = '<option value="">اختر دواء...</option>';
-            drugsDB.forEach((d, i) => sel.innerHTML += `<option value="${i}">${d.name} - ${d.dose}</option>`);
+            window.clinicData.drugs.forEach((d, i) => sel.innerHTML += `<option value="${i}">${d.name} - ${d.dose}</option>`);
         }
 
         function addSelectedDrugToRx() {
             const sel = document.getElementById('rx-drug-selector');
             if(sel.value === "") return;
-            const d = drugsDB[sel.value];
-            activeRxDrugsList.push({ name: d.name, dose: d.dose });
+            const d = window.clinicData.drugs[sel.value];
+            window.activeRxDrugsList.push({ name: d.name, dose: d.dose });
             renderActiveRxDrugsList();
         }
 
@@ -1452,25 +1457,25 @@
             const name = document.getElementById('custom-drug-name').value.trim();
             const dose = document.getElementById('custom-drug-dose').value.trim();
             if(!name) { alert("أدخل اسم الدواء المخصص!"); return; }
-            activeRxDrugsList.push({ name, dose });
+            window.activeRxDrugsList.push({ name, dose });
             renderActiveRxDrugsList();
             document.getElementById('custom-drug-name').value = '';
             document.getElementById('custom-drug-dose').value = '';
         }
 
         function removeRxDrug(index) {
-            activeRxDrugsList.splice(index, 1);
+            window.activeRxDrugsList.splice(index, 1);
             renderActiveRxDrugsList();
         }
 
         function editRxDrug(index) {
-            const item = activeRxDrugsList[index];
+            const item = window.activeRxDrugsList[index];
             const newName = prompt("تعديل اسم الدواء:", item.name);
             if(newName === null) return;
             const newDose = prompt("تعديل الجرعة والتعليمات:", item.dose);
             if(newDose === null) return;
 
-            activeRxDrugsList[index] = { name: newName, dose: newDose };
+            window.activeRxDrugsList[index] = { name: newName, dose: newDose };
             renderActiveRxDrugsList();
         }
 
@@ -1479,14 +1484,14 @@
             const outArea = document.getElementById('rx-out-drugs');
             tbody.innerHTML = '';
 
-            if (activeRxDrugsList.length === 0) {
+            if (window.activeRxDrugsList.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="2" class="text-center text-muted">لم يتم إضافة أدوية بعد</td></tr>';
                 outArea.innerText = '';
                 return;
             }
 
             let previewText = '';
-            activeRxDrugsList.forEach((d, i) => {
+            window.activeRxDrugsList.forEach((d, i) => {
                 previewText += `- ${d.name} : ${d.dose}\n`;
                 tbody.innerHTML += `<tr>
                     <td><strong>${d.name}</strong><br><small class="text-muted">${d.dose}</small></td>
@@ -1508,9 +1513,9 @@
             document.getElementById('rx-out-date').innerText = dateTime;
 
             if (patientName !== 'مريض غير محدد') {
-                if(!rxStore[patientName]) rxStore[patientName] = [];
-                rxStore[patientName].push({ date: dateTime, diag, drugs: [...activeRxDrugsList] });
-                localStorage.setItem('clinic_rx_store', JSON.stringify(rxStore));
+                if(!window.clinicData.rxStore[patientName]) window.clinicData.rxStore[patientName] = [];
+                window.clinicData.rxStore[patientName].push({ date: dateTime, diag, drugs: [...window.activeRxDrugsList] });
+                window.saveToFirebase();
             }
 
             logActivity('إصدار روشتة', `إصدار روشتة للمريض (${patientName})`);
@@ -1557,8 +1562,8 @@
             if(document.getElementById('perm-rx').checked) perms.push('rx');
             if(document.getElementById('perm-settings').checked) perms.push('settings');
 
-            users.push({ name, user, pass, role: 'reception', perms });
-            localStorage.setItem('clinic_users', JSON.stringify(users));
+            window.clinicData.users.push({ name, user, pass, role: 'reception', perms });
+            window.saveToFirebase();
             logActivity('إضافة موظف', `إضافة حساب جديد للموظف (${name})`);
             renderStaff();
             document.getElementById('staff-name').value = '';
@@ -1569,7 +1574,7 @@
         function renderStaff() {
             const tbody = document.getElementById('staff-tbody');
             tbody.innerHTML = '';
-            users.forEach((u, i) => {
+            window.clinicData.users.forEach((u, i) => {
                 tbody.innerHTML += `<tr>
                     <td><strong>${u.name}</strong></td>
                     <td>${u.user}</td>
@@ -1580,11 +1585,11 @@
         }
 
         function deleteStaffUser(index) {
-            const targetUser = users[index];
+            const targetUser = window.clinicData.users[index];
             if(confirm(`هل أنت تأكد من حذف حساب الموظف (${targetUser.name})؟`)) {
                 logActivity('حذف موظف', `حذف الموظف (${targetUser.name})`);
-                users.splice(index, 1);
-                localStorage.setItem('clinic_users', JSON.stringify(users));
+                window.clinicData.users.splice(index, 1);
+                window.saveToFirebase();
                 renderStaff();
             }
         }
@@ -1593,11 +1598,11 @@
             const tbody = document.getElementById('activity-logs-tbody');
             if (!tbody) return;
             tbody.innerHTML = '';
-            if (activityLogs.length === 0) {
+            if (window.clinicData.activityLogs.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">لا توجد حركات مسجلة حتى الآن</td></tr>';
                 return;
             }
-            activityLogs.forEach((log) => {
+            window.clinicData.activityLogs.forEach((log) => {
                 tbody.innerHTML += `<tr>
                     <td>#${log.id}</td>
                     <td><strong class="text-primary">${log.userName}</strong></td>
@@ -1609,11 +1614,11 @@
         }
 
         function callNextPatient() {
-            const next = queue.find(p => p.status === 'waiting');
+            const next = window.clinicData.queue.find(p => p.status === 'waiting');
             if(!next) { alert("الطابور اليومي فارغ!"); return; }
-            queue.forEach(p => { if(p.status === 'in') p.status = 'done'; });
+            window.clinicData.queue.forEach(p => { if(p.status === 'in') p.status = 'done'; });
             next.status = 'in';
-            renderQueue();
+            window.saveToFirebase();
             logActivity('نداء صوتي', `النداء على المريض (${next.name})`);
             const ut = new SpeechSynthesisUtterance(`Next patient ${next.name}`);
             ut.lang = 'en-US';
@@ -1621,7 +1626,7 @@
         }
 
         function logout() {
-            logActivity('تسجيل خروج', `تسجيل الخروج للموظف (${currentUser.name})`);
+            logActivity('تسجيل خروج', `تسجيل الخروج للموظف (${window.currentUser.name})`);
             location.reload();
         }
     </script>
