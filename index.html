@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام د. كريم السبعي لإدارة عيادات الأسنان المتقدم</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root { --primary-color: #0d6efd; --sidebar-width: 250px; --bg-light: #f8fafc; }
+        body { background-color: var(--bg-light); font-family: 'Cairo', sans-serif; }
+        .sidebar { width: var(--sidebar-width); height: 100vh; position: fixed; top: 0; right: 0; background-color: #0f172a; color: #fff; padding-top: 20px; z-index: 1000; }
+        .sidebar .nav-link { color: #94a3b8; padding: 10px 18px; font-weight: 600; border-radius: 8px; margin: 4px 12px; display: flex; align-items: center; gap: 10px; font-size: 14px; }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active { color: #fff; background-color: var(--primary-color); }
+        .main-content { margin-right: var(--sidebar-width); padding: 25px; }
+        .card { border: none; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
+        .hidden { display: none !important; }
+
+        .tooth-btn { width: 36px; height: 42px; margin: 2px; border: 2px solid #cbd5e1; background-color: #fff; color: #1e293b; border-radius: 6px; font-weight: 700; font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+        .tooth-btn:hover { border-color: var(--primary-color); }
+        .tooth-caries { background-color: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b !important; }
+        .tooth-filled { background-color: #dcfce7 !important; border-color: #22c55e !important; color: #166534 !important; }
+        .tooth-endo { background-color: #fef3c7 !important; border-color: #f59e0b !important; color: #92400e !important; }
+        .tooth-crown { background-color: #e0e7ff !important; border-color: #6366f1 !important; color: #3730a3 !important; }
+        .tooth-missing { background-color: #e2e8f0 !important; border-color: #94a3b8 !important; color: #64748b !important; text-decoration: line-through; }
+
+        .prescription-paper { border: 2px solid #334155; padding: 35px; background: #fff; min-height: 550px; position: relative; overflow: hidden; }
+        .rx-watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 60%; opacity: 0.08; pointer-events: none; z-index: 1; }
+        .patient-row { cursor: pointer; transition: all 0.2s; }
+        .patient-row:hover { background-color: #f1f5f9; }
+
+        @media print {
+            .no-print, .sidebar, .btn, input, select, textarea { display: none !important; }
+            .main-content { margin-right: 0 !important; padding: 0 !important; }
+            .card { box-shadow: none !important; border: none !important; }
+            .prescription-paper { border: none !important; width: 100% !important; padding: 0 !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. تسجيل الدخول -->
+    <div id="login-section" class="container d-flex align-items-center justify-content-center" style="min-height: 100vh;">
+        <div class="card p-4 text-center shadow-sm" style="width: 380px;">
+            <div class="mb-3 text-primary"><i class="fa-solid fa-tooth fa-3x"></i></div>
+            <h4 class="fw-bold text-dark mb-1">عيادات د. كريم السبعي</h4>
+            <p class="text-muted small mb-4">نظام الإدارة وسجلات المرضى الشامل</p>
+            <div id="login-error" class="alert alert-danger py-2 small hidden"></div>
+            <div class="mb-3 text-start">
+                <label class="small fw-bold">اسم المستخدم</label>
+                <input type="text" id="username" class="form-control" placeholder="اسم المستخدم">
+            </div>
+            <div class="mb-4 text-start">
+                <label class="small fw-bold">كلمة المرور</label>
+                <input type="password" id="password" class="form-control" placeholder="••••••••">
+            </div>
+            <button onclick="handleLogin()" class="btn btn-primary w-100 py-2 fw-bold">تسجيل الدخول</button>
+        </div>
+    </div>
+
+    <!-- 2. النظام الرئيسي -->
+    <div id="app-container" class="hidden">
+        
+        <div class="sidebar no-print">
+            <div class="px-3 mb-4 text-center">
+                <i class="fa-solid fa-tooth text-primary fs-3 mb-1"></i>
+                <h6 class="fw-bold m-0 text-white">د. كريم السبعي</h6>
+                <small class="text-muted fs-7" id="user-role-badge">Admin</small>
+            </div>
+            <nav class="nav flex-column">
+                <a class="nav-link active nav-sec-queue" href="#" onclick="switchTab('dashboard', this)"><i class="fa-solid fa-chart-line"></i> الطابور واليومية</a>
+                <a class="nav-link nav-sec-archive" href="#" onclick="switchTab('archive', this)"><i class="fa-solid fa-box-archive"></i> أرشيف الكشوفات والبحث</a>
+                <a class="nav-link nav-sec-patients" href="#" onclick="switchTab('patients', this)"><i class="fa-solid fa-users"></i> سجل وحسابات المرضى</a>
+                <a class="nav-link nav-sec-appointments" href="#" onclick="switchTab('appointments', this)"><i class="fa-solid fa-calendar-check"></i> الحجوزات والمواعيد</a>
+                <a class="nav-link nav-sec-finance" href="#" onclick="switchTab('finance', this)"><i class="fa-solid fa-file-invoice-dollar"></i> الحسابات والمالية</a>
+                <a class="nav-link nav-sec-rx" href="#" onclick="switchTab('prescription', this)"><i class="fa-solid fa-file-prescription"></i> الروشتة والتخصيص</a>
+                <a class="nav-link nav-sec-settings" href="#" onclick="switchTab('settings', this)"><i class="fa-solid fa-sliders"></i> إعدادات الأدوية والأسعار</a>
+                <a class="nav-link admin-only nav-sec-staff" href="#" onclick="switchTab('staff', this)"><i class="fa-solid fa-user-shield"></i> الموظفين والسجلات</a>
+                <a class="nav-link text-danger mt-4" href="#" onclick="logout()"><i class="fa-solid fa-right-from-bracket"></i> خروج</a>
+            </nav>
+        </div>
+
+        <div class="main-content">
+            <div class="d-flex justify-content-between align-items-center mb-4 bg-white p-3 rounded-3 shadow-sm no-print">
+                <div>
+                    <h5 class="m-0 fw-bold">مرحباً، <span id="current-user-name" class="text-primary">--</span></h5>
+                    <small class="text-muted">نظام إدارة العيادة الذكي | تاريخ اليوم: <strong class="text-dark" id="system-today-date">--</strong></small>
+                </div>
+                <button onclick="window.print()" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-print me-1"></i> طباعة</button>
+            </div>
+
+            <!-- TAB 1: الطابور واليومية (يتصفر تلقائياً كل يوم) -->
+            <div id="tab-dashboard" class="tab-content">
+                <div class="row">
+                    <div class="col-lg-4 mb-3">
+                        <div class="card p-3">
+                            <h6 class="text-primary fw-bold mb-3" id="patient-form-title"><i class="fa-solid fa-user-plus me-1"></i> إضافة مريض لطابور اليوم</h6>
+                            <input type="hidden" id="edit-queue-index" value="-1">
+                            <div class="mb-2"><label class="small fw-bold">اسم المريض</label><input type="text" id="p-name" class="form-control form-control-sm"></div>
+                            <div class="row mb-2">
+                                <div class="col-6"><label class="small fw-bold">العمر</label><input type="number" id="p-age" class="form-control form-control-sm"></div>
+                                <div class="col-6"><label class="small fw-bold">الهاتف</label><input type="text" id="p-phone" class="form-control form-control-sm"></div>
+                            </div>
+                            <div class="mb-2">
+                                <label class="small fw-bold">نوع الخدمة/الإجراء</label>
+                                <select id="p-service-select" class="form-select form-select-sm" onchange="autoFillPrice()"></select>
+                            </div>
+                            <div class="row mb-2">
+                                <div class="col-6"><label class="small fw-bold">المطلوب</label><input type="number" id="p-total" class="form-control form-control-sm"></div>
+                                <div class="col-6"><label class="small fw-bold">المدفوع</label><input type="number" id="p-paid" class="form-control form-control-sm"></div>
+                            </div>
+                            <button onclick="savePatientToQueue()" id="save-p-btn" class="btn btn-primary btn-sm fw-bold w-100 mt-2">إضافة لطابور اليوم</button>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-8 mb-3">
+                        <div class="card p-3 h-100">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="text-success fw-bold m-0"><i class="fa-solid fa-clock-rotate-left me-1"></i> طابور الانتظار اليومي (يتأرشف تلقائياً بنهاية اليوم)</h6>
+                                <button onclick="callNextPatient()" class="btn btn-success btn-sm fw-bold"><i class="fa-solid fa-bullhorn me-1"></i> نداء صوتي</button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle">
+                                    <thead class="table-light small">
+                                        <tr><th>#</th><th>الاسم</th><th>الخدمة</th><th>الوقت</th><th>المطلوب</th><th>المدفوع</th><th>الحالة</th><th>الإجراءات</th></tr>
+                                    </thead>
+                                    <tbody id="queue-tbody" class="small"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: أرشيف الكشوفات والبحث التاريخي (جديد) -->
+            <div id="tab-archive" class="tab-content hidden">
+                <div class="card p-3 mb-3">
+                    <h6 class="fw-bold text-primary mb-3"><i class="fa-solid fa-magnifying-glass me-1"></i> البحث في أرشيف السجلات والكشوفات التاريخية</h6>
+                    <div class="row g-2">
+                        <div class="col-md-5">
+                            <label class="small fw-bold">البحث باسم المريض أو رقم الهاتف:</label>
+                            <input type="text" id="archive-search-name" class="form-control form-control-sm" placeholder="اكتب اسم المريض..." oninput="searchArchive()">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="small fw-bold">البحث بالتاريخ المحدد:</label>
+                            <input type="date" id="archive-search-date" class="form-control form-control-sm" onchange="searchArchive()">
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button onclick="clearArchiveSearch()" class="btn btn-secondary btn-sm w-100 fw-bold">إعادة ضبط البحث</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card p-3">
+                    <h6 class="fw-bold mb-3"><i class="fa-solid fa-list-check me-1"></i> نتائج السجل التاريخي للأرشيف</h6>
+                    <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                        <table class="table table-hover table-striped align-middle small">
+                            <thead class="table-dark">
+                                <tr><th>التاريخ</th><th>اسم المريض</th><th>الهاتف</th><th>الخدمة</th><th>المطلوب</th><th>المدفوع</th><th>الحالة</th><th>إدارة السجل</th></tr>
+                            </thead>
+                            <tbody id="archive-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: سجل وحسابات المرضى الشامل -->
+            <div id="tab-patients" class="tab-content hidden">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <div class="card p-3">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="fw-bold text-primary m-0"><i class="fa-solid fa-address-book me-1"></i> دليل المرضى</h6>
+                                <input type="text" id="patient-search-in" oninput="filterPatientsList()" class="form-control form-control-sm w-50" placeholder="بحث...">
+                            </div>
+                            <div class="table-responsive" style="max-height: 550px; overflow-y: auto;">
+                                <table class="table table-hover align-middle small">
+                                    <thead class="table-light"><tr><th>الاسم</th><th>الهاتف</th><th>المتبقي</th></tr></thead>
+                                    <tbody id="patients-dir-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-8">
+                        <div id="patient-profile-card" class="card p-4 hidden">
+                            <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
+                                <div>
+                                    <h4 class="fw-bold text-primary m-0" id="prof-p-name">--</h4>
+                                    <small class="text-muted"><i class="fa-solid fa-phone me-1"></i><span id="prof-p-phone">--</span> | العمر: <span id="prof-p-age">--</span> سنة</small>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button onclick="deletePatientCompletely()" class="btn btn-danger btn-sm fw-bold"><i class="fa-solid fa-trash me-1"></i> حذف المريض كلياً</button>
+                                    <button onclick="editCurrentPatientRxFromProfile()" class="btn btn-outline-primary btn-sm fw-bold"><i class="fa-solid fa-prescription me-1"></i> تحرير روشتة</button>
+                                    <button onclick="payExtraFromProfile()" id="prof-pay-btn" class="btn btn-success btn-sm fw-bold"><i class="fa-solid fa-hand-holding-dollar me-1"></i> تحصيل دفعة</button>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3 text-center">
+                                <div class="col-4"><div class="p-2 border rounded bg-light"><small class="text-muted d-block">إجمالي المطالبات</small><strong id="prof-p-total" class="fs-6 text-dark">0 EGP</strong></div></div>
+                                <div class="col-4"><div class="p-2 border rounded bg-light"><small class="text-muted d-block">إجمالي المدفوعات</small><strong id="prof-p-paid" class="fs-6 text-success">0 EGP</strong></div></div>
+                                <div class="col-4"><div class="p-2 border rounded bg-light"><small class="text-muted d-block">المتبقي (الديون)</small><strong id="prof-p-due" class="fs-6 text-danger">0 EGP</strong></div></div>
+                            </div>
+
+                            <ul class="nav nav-tabs nav-tabs-bordered mb-3">
+                                <li class="nav-item"><button class="nav-link active fw-bold small" onclick="switchProfTab('services', this)"><i class="fa-solid fa-list-check me-1"></i> كشف الحسابات والإجراءات</button></li>
+                                <li class="nav-item"><button class="nav-link fw-bold small" onclick="switchProfTab('dental-chart', this)"><i class="fa-solid fa-tooth me-1"></i> كارت الأسنان</button></li>
+                                <li class="nav-item"><button class="nav-link fw-bold small" onclick="switchProfTab('rx-history', this)"><i class="fa-solid fa-file-prescription me-1"></i> سجل الروشتات</button></li>
+                            </ul>
+
+                            <div id="prof-tab-services" class="prof-tab-pane">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="fw-bold m-0 text-dark">تفاصيل الحسابات والإجراءات المقدمة:</h6>
+                                    <button onclick="addExtraServiceToPatient()" class="btn btn-sm btn-outline-success"><i class="fa-solid fa-plus me-1"></i> إضافة خدمة/إجراء جديد</button>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered align-middle small">
+                                        <thead class="table-light"><tr><th>التاريخ</th><th>الإجراء / الخدمة</th><th>المطلوب</th><th>المدفوع</th><th>المتبقي</th><th>تعديل الحسابات</th></tr></thead>
+                                        <tbody id="prof-p-history"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div id="prof-tab-dental-chart" class="prof-tab-pane hidden">
+                                <div class="row align-items-center border p-2 rounded bg-light">
+                                    <div class="col-lg-8 text-center bg-white p-2 rounded border">
+                                        <div class="mb-2"><span class="badge bg-secondary">الفك العلوي</span><div id="prof-upper-teeth" class="d-flex justify-content-center flex-wrap"></div></div>
+                                        <div><span class="badge bg-secondary">الفك السفلي</span><div id="prof-lower-teeth" class="d-flex justify-content-center flex-wrap"></div></div>
+                                    </div>
+                                    <div class="col-lg-4 mt-2 mt-lg-0">
+                                        <div class="border p-2 rounded bg-white">
+                                            <h6 class="fw-bold text-primary">تعديل السن رقم: <span id="prof-tooth-num-disp" class="text-danger fs-5">--</span></h6>
+                                            <div class="mb-2">
+                                                <label class="small fw-bold">حالة السن والإجراء:</label>
+                                                <select id="prof-tooth-cond" class="form-select form-select-sm" disabled>
+                                                    <option value="normal">سليم (Normal)</option>
+                                                    <option value="caries">تسوس (Caries)</option>
+                                                    <option value="filled">حشو (Filled)</option>
+                                                    <option value="endo">علاج جذور/عصب (Endo)</option>
+                                                    <option value="crown">تركيبة/طربوش (Crown)</option>
+                                                    <option value="missing">مخلوع (Missing)</option>
+                                                </select>
+                                            </div>
+                                            <div class="mb-2">
+                                                <label class="small fw-bold">ملاحظات العلاج:</label>
+                                                <textarea id="prof-tooth-note" class="form-control form-control-sm" rows="2" disabled></textarea>
+                                            </div>
+                                            <button id="prof-save-tooth-btn" onclick="saveProfToothDetails()" class="btn btn-primary btn-sm w-100 fw-bold" disabled>حفظ وتحديث السن</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="prof-tab-rx-history" class="prof-tab-pane hidden">
+                                <h6 class="fw-bold text-dark mb-2">الروشتات الطبية المسجلة لهذا المريض:</h6>
+                                <div id="prof-rx-container" class="small"></div>
+                            </div>
+                        </div>
+
+                        <div id="patient-profile-empty" class="card p-5 text-center text-muted">
+                            <i class="fa-solid fa-user-gear fa-3x mb-3 text-secondary"></i>
+                            <h6>اختر مريضاً من القائمة لعرض وتعديل حسابه، كارت الأسنان، والروشتات الخاصة به.</h6>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: المواعيد والحجوزات المسبقة -->
+            <div id="tab-appointments" class="tab-content hidden">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <div class="card p-3">
+                            <h6 class="fw-bold text-primary mb-3"><i class="fa-solid fa-calendar-plus me-1"></i> حجز موعد مسبق جديد</h6>
+                            <div class="mb-2"><label class="small fw-bold">اسم المريض</label><input type="text" id="app-name" class="form-control form-control-sm"></div>
+                            <div class="mb-2"><label class="small fw-bold">رقم الهاتف</label><input type="text" id="app-phone" class="form-control form-control-sm"></div>
+                            <div class="mb-2"><label class="small fw-bold">التاريخ</label><input type="date" id="app-date" class="form-control form-control-sm"></div>
+                            <div class="mb-3"><label class="small fw-bold">الوقت</label><input type="time" id="app-time" class="form-control form-control-sm"></div>
+                            <button onclick="addAppointment()" class="btn btn-primary btn-sm fw-bold w-100">تأكيد الحجز المسبق</button>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="card p-3">
+                            <h6 class="fw-bold mb-3"><i class="fa-solid fa-calendar-days me-1"></i> جدول الحجوزات المسبقة</h6>
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light small">
+                                    <tr><th>المريض</th><th>الهاتف</th><th>تاريخ الموعد</th><th>توقيت الموعد</th><th>الإجراءات</th></tr>
+                                </thead>
+                                <tbody id="app-tbody" class="small"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 5: الحسابات والمالية -->
+            <div id="tab-finance" class="tab-content hidden">
+                <div class="row mb-3">
+                    <div class="col-md-4"><div class="card p-3 text-center bg-primary text-white"><small>إجمالي الإيرادات المطلوب</small><h3 id="fin-total" class="fw-bold m-0">0 EGP</h3></div></div>
+                    <div class="col-md-4"><div class="card p-3 text-center bg-success text-white"><small>إجمالي المحصل في الخزينة</small><h3 id="fin-paid" class="fw-bold m-0">0 EGP</h3></div></div>
+                    <div class="col-md-4"><div class="card p-3 text-center bg-danger text-white"><small>إجمالي المتبقي (الديون)</small><h3 id="fin-due" class="fw-bold m-0">0 EGP</h3></div></div>
+                </div>
+                <div class="card p-3">
+                    <h6 class="fw-bold text-primary mb-3"><i class="fa-solid fa-file-invoice-dollar me-1"></i> كشف حساب المرضى الشامل</h6>
+                    <table class="table table-striped align-middle">
+                        <thead class="table-light small">
+                            <tr><th>المريض</th><th>تاريخ الإضافة</th><th>الإجراء/الخدمة</th><th>المطلوب</th><th>المدفوع</th><th>المتبقي</th><th>تحصيل</th></tr>
+                        </thead>
+                        <tbody id="finance-tbody" class="small"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 6: الروشتة الذكية -->
+            <div id="tab-prescription" class="tab-content hidden">
+                <div class="row">
+                    <div class="col-md-5 no-print mb-3">
+                        <div class="card p-3 mb-3">
+                            <h6 class="fw-bold text-primary mb-3"><i class="fa-solid fa-sliders me-1"></i> تخصيص الروشتة واللوجو</h6>
+                            <div class="mb-2"><label class="small fw-bold">لوجو الهيدر</label><input type="file" id="header-logo-input" accept="image/*" class="form-control form-control-sm"></div>
+                            <div class="mb-2"><label class="small fw-bold">لوجو العلامة المائية</label><input type="file" id="watermark-logo-input" accept="image/*" class="form-control form-control-sm"></div>
+                            <div class="mb-2"><label class="small fw-bold">نص الهيدر</label><input type="text" id="rx-header-text" class="form-control form-control-sm" value="د. كريم السبعي - أخصائي جراحة الأسنان"></div>
+                            <div class="mb-2"><label class="small fw-bold">نص الفوتر</label><input type="text" id="rx-footer-text" class="form-control form-control-sm" value="الإسكندرية - للاستعلام: 01000000000"></div>
+                        </div>
+
+                        <div class="card p-3">
+                            <h6 class="fw-bold text-success mb-3"><i class="fa-solid fa-pen-to-square me-1"></i> كتابة وإدارة أدوية الروشتة</h6>
+                            <div class="mb-2"><label class="small fw-bold">المريض</label><select id="rx-patient-select" class="form-select form-select-sm"></select></div>
+                            <div class="mb-2"><label class="small fw-bold">التشخيص</label><input type="text" id="rx-diag" class="form-control form-control-sm" placeholder="مثال: التهاب حاد في اللثة"></div>
+                            
+                            <hr class="my-2">
+                            <label class="small fw-bold text-primary">إضافة دواء سريعة من القائمة:</label>
+                            <div class="mb-2"><select id="rx-drug-selector" class="form-select form-select-sm"></select></div>
+                            <button onclick="addSelectedDrugToRx()" class="btn btn-outline-primary btn-sm w-100 mb-3"><i class="fa-solid fa-plus me-1"></i> إضافة الدواء للروشتة</button>
+
+                            <hr class="my-2">
+                            <label class="small fw-bold text-dark">أو إضافة دواء مخصص يدوياً:</label>
+                            <div class="row g-2 mb-2">
+                                <div class="col-6"><input type="text" id="custom-drug-name" class="form-control form-control-sm" placeholder="اسم الدواء"></div>
+                                <div class="col-6"><input type="text" id="custom-drug-dose" class="form-control form-control-sm" placeholder="الجرعة والتعليمات"></div>
+                            </div>
+                            <button onclick="addCustomDrugToRx()" class="btn btn-outline-secondary btn-sm w-100 mb-3"><i class="fa-solid fa-plus me-1"></i> إضافة الدواء المخصص</button>
+
+                            <h6 class="fw-bold small text-dark mb-2"><i class="fa-solid fa-list-check me-1"></i> قائمة أدوية الروشتة الحالية (يمكن التعديل والحذف):</h6>
+                            <div class="table-responsive border rounded p-1 mb-3" style="max-height: 200px; overflow-y: auto;">
+                                <table class="table table-sm table-hover align-middle mb-0 small">
+                                    <thead class="table-light"><tr><th>الدواء والجرعة</th><th class="text-center" style="width: 80px;">تحكم</th></tr></thead>
+                                    <tbody id="active-rx-drugs-list"></tbody>
+                                </table>
+                            </div>
+
+                            <button onclick="saveAndPrintRx()" class="btn btn-success btn-sm fw-bold w-100 py-2"><i class="fa-solid fa-print me-1"></i> طباعة وحفظ الروشتة للمريض</button>
+                        </div>
+                    </div>
+
+                    <div class="col-md-7">
+                        <div id="prescription-paper" class="prescription-paper shadow-sm">
+                            <img id="rx-watermark-img" class="rx-watermark hidden" src="" alt="watermark">
+                            <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3 position-relative" style="z-index: 2;">
+                                <div>
+                                    <h4 class="fw-bold text-primary m-0" id="rx-out-header-text">د. كريم السبعي</h4>
+                                    <small class="text-muted fw-bold">عيادة طب وجراحة الأسنان</small>
+                                </div>
+                                <div id="header-logo-container"><i class="fa-solid fa-tooth fa-3x text-primary"></i></div>
+                            </div>
+                            <div class="row mb-3 pb-2 border-bottom position-relative" style="z-index: 2;">
+                                <div class="col-7"><strong>اسم المريض:</strong> <span id="rx-out-name">------------------</span></div>
+                                <div class="col-5 text-end"><strong>التاريخ والوقت:</strong> <span id="rx-out-date">--/--/---- --:--</span></div>
+                            </div>
+                            <div class="mb-3 position-relative" style="z-index: 2;">
+                                <strong>التشخيص:</strong> <span id="rx-out-diag" class="text-muted">---</span>
+                            </div>
+                            <div class="my-3 position-relative" style="z-index: 2; min-height: 220px;">
+                                <h5 class="fw-bold text-primary border-bottom pb-1">Rx / الأدوية والتعليمات</h5>
+                                <div id="rx-out-drugs" style="white-space: pre-line; font-size: 15px; font-weight: 600; padding-top: 5px;"></div>
+                            </div>
+                            <div class="border-top pt-2 d-flex justify-content-between align-items-end position-relative" style="z-index: 2;">
+                                <small id="rx-out-footer-text" class="text-muted">العنوان...</small>
+                                <div class="text-end"><small class="d-block text-muted">التوقيع</small><strong class="text-primary">د. كريم السبعي</strong></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 7: إعدادات الأدوية والأسعار -->
+            <div id="tab-settings" class="tab-content hidden">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="card p-3">
+                            <h6 class="fw-bold text-primary mb-3"><i class="fa-solid fa-pills me-1"></i> إدارة دليل الأدوية</h6>
+                            <div class="row g-2 mb-2">
+                                <div class="col-6"><input type="text" id="drug-name-in" class="form-control form-control-sm" placeholder="اسم الدواء"></div>
+                                <div class="col-6"><input type="text" id="drug-dose-in" class="form-control form-control-sm" placeholder="الجرعة/المرات"></div>
+                            </div>
+                            <button onclick="addDrugSetting()" class="btn btn-primary btn-sm fw-bold w-100 mb-3">إضافة دواء جديد</button>
+                            <table class="table table-bordered table-sm align-middle">
+                                <thead class="table-light small"><tr><th>الدواء</th><th>الجرعة والتعليمات</th><th>حذف</th></tr></thead>
+                                <tbody id="drugs-settings-tbody" class="small"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <div class="card p-3">
+                            <h6 class="fw-bold text-success mb-3"><i class="fa-solid fa-tags me-1"></i> إدارة أسعار الخدمات والكشوفات</h6>
+                            <div class="row g-2 mb-2">
+                                <div class="col-7"><input type="text" id="serv-name-in" class="form-control form-control-sm" placeholder="اسم الخدمة"></div>
+                                <div class="col-5"><input type="number" id="serv-price-in" class="form-control form-control-sm" placeholder="السعر"></div>
+                            </div>
+                            <button onclick="addServiceSetting()" class="btn btn-success btn-sm fw-bold w-100 mb-3">إضافة خدمة/سعر</button>
+                            <table class="table table-bordered table-sm align-middle">
+                                <thead class="table-light small"><tr><th>الخدمة</th><th>السعر (EGP)</th><th>حذف</th></tr></thead>
+                                <tbody id="services-settings-tbody" class="small"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 8: الموظفين وسجل الحركات -->
+            <div id="tab-staff" class="tab-content hidden">
+                <div class="row">
+                    <div class="col-md-5 mb-3">
+                        <div class="card p-3">
+                            <h6 class="fw-bold text-primary mb-3"><i class="fa-solid fa-user-lock me-1"></i> إضافة موظف وتحديد الصلاحيات</h6>
+                            <div class="mb-2"><label class="small fw-bold">الاسم</label><input type="text" id="staff-name" class="form-control form-control-sm"></div>
+                            <div class="mb-2"><label class="small fw-bold">اسم المستخدم</label><input type="text" id="staff-user" class="form-control form-control-sm"></div>
+                            <div class="mb-2"><label class="small fw-bold">كلمة المرور</label><input type="password" id="staff-pass" class="form-control form-control-sm"></div>
+                            
+                            <hr class="my-2">
+                            <label class="small fw-bold text-dark mb-2">صلاحيات الوصول للأقسام:</label>
+                            <div class="form-check form-switch small"><input class="form-check-input perm-chk" type="checkbox" id="perm-queue" checked><label class="form-check-label">الطابور اليومي</label></div>
+                            <div class="form-check form-switch small"><input class="form-check-input perm-chk" type="checkbox" id="perm-archive" checked><label class="form-check-label">الأرشيف التاريخي</label></div>
+                            <div class="form-check form-switch small"><input class="form-check-input perm-chk" type="checkbox" id="perm-patients" checked><label class="form-check-label">سجل وحسابات المرضى</label></div>
+                            <div class="form-check form-switch small"><input class="form-check-input perm-chk" type="checkbox" id="perm-appointments" checked><label class="form-check-label">المواعيد والحجوزات</label></div>
+                            <div class="form-check form-switch small"><input class="form-check-input perm-chk" type="checkbox" id="perm-finance"><label class="form-check-label">الحسابات والمالية</label></div>
+                            <div class="form-check form-switch small"><input class="form-check-input perm-chk" type="checkbox" id="perm-rx" checked><label class="form-check-label">الروشتة</label></div>
+                            <div class="form-check form-switch small mb-3"><input class="form-check-input perm-chk" type="checkbox" id="perm-settings"><label class="form-check-label">الإعدادات والأسعار</label></div>
+
+                            <button onclick="addStaffUser()" class="btn btn-primary btn-sm fw-bold w-100">حفظ الموظف</button>
+                        </div>
+                    </div>
+                    <div class="col-md-7 mb-3">
+                        <div class="card p-3 mb-3">
+                            <h6 class="fw-bold mb-3"><i class="fa-solid fa-users-gear me-1"></i> قائمة الموظفين وإمكانية الحذف الفوري</h6>
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light small">
+                                    <tr><th>الاسم</th><th>المستخدم</th><th>الصلاحيات</th><th>حذف الموظف</th></tr>
+                                </thead>
+                                <tbody id="staff-tbody" class="small"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="col-12 mt-2">
+                        <div class="card p-3">
+                            <h6 class="fw-bold text-danger mb-3"><i class="fa-solid fa-clock-rotate-left me-1"></i> سجل حركة ونشاط الموظفين (Activity Logs)</h6>
+                            <div class="table-responsive" style="max-height: 350px; overflow-y: auto;">
+                                <table class="table table-striped table-hover align-middle small">
+                                    <thead class="table-dark">
+                                        <tr><th>#</th><th>اسم الموظف</th><th>نوع الإجراء</th><th>التفاصيل والتغيير المالي</th><th>التاريخ والوقت</th></tr>
+                                    </thead>
+                                    <tbody id="activity-logs-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- JS Logic -->
+    <script>
+        let users = JSON.parse(localStorage.getItem('clinic_users')) || [
+            { name: "د. كريم السبعي", user: "karim", pass: "karim20", role: "admin", perms: ['queue','archive','patients','appointments','finance','rx','settings','staff'] },
+            { name: "السكرتارية", user: "staff", pass: "123456", role: "reception", perms: ['queue','archive','patients','appointments','rx'] }
+        ];
+
+        let drugsDB = JSON.parse(localStorage.getItem('clinic_drugs')) || [
+            { name: "Amoxicillin 500mg", dose: "كبسولة كل 8 ساعات بعد الأكل" },
+            { name: "Cataflam 50mg", dose: "قرص عند اللزوم بعد الأكل" },
+            { name: "Augmentin 1g", dose: "قرص كل 12 ساعة بعد الأكل" }
+        ];
+
+        let servicesDB = JSON.parse(localStorage.getItem('clinic_services')) || [
+            { name: "كشف جديد", price: 200 },
+            { name: "استشارة / إعادة", price: 50 },
+            { name: "حشو عصب", price: 800 },
+            { name: "حشو عادي / ملغم / تجميلي", price: 500 },
+            { name: "تنظيف جير وتلميع", price: 400 },
+            { name: "خلع سن / ضرس", price: 300 }
+        ];
+
+        let queue = JSON.parse(localStorage.getItem('clinic_queue')) || [];
+        let archive = JSON.parse(localStorage.getItem('clinic_archive')) || [];
+        let appointments = JSON.parse(localStorage.getItem('clinic_appointments')) || [];
+        let activityLogs = JSON.parse(localStorage.getItem('clinic_activity_logs')) || [];
+        let rxStore = JSON.parse(localStorage.getItem('clinic_rx_store')) || {};
+        let lastSystemDate = localStorage.getItem('clinic_last_date') || "";
+
+        let currentUser = null;
+        let activeProfilePatient = null;
+        let profSelectedToothNum = null;
+        let activeRxDrugsList = [];
+
+        function getTodayISO() {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function getFormattedDateTime() {
+            const now = new Date();
+            return now.toLocaleDateString('ar-EG') + ' - ' + now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function checkDailyAutoReset() {
+            const today = getTodayISO();
+            document.getElementById('system-today-date').innerText = today;
+
+            if (lastSystemDate !== "" && lastSystemDate !== today) {
+                if (queue.length > 0) {
+                    archive.unshift(...queue);
+                    localStorage.setItem('clinic_archive', JSON.stringify(archive));
+                    queue = [];
+                    localStorage.setItem('clinic_queue', JSON.stringify(queue));
+                    logActivity('تصفير يومي تلقائي', `تصفير طابور يوم (${lastSystemDate}) ونقل (${queue.length}) سجل للأرشيف`);
+                }
+            }
+            lastSystemDate = today;
+            localStorage.setItem('clinic_last_date', today);
+        }
+
+        function logActivity(action, details) {
+            if (!currentUser) return;
+            const logItem = {
+                id: activityLogs.length + 1,
+                userName: currentUser.name,
+                action: action,
+                details: details,
+                timestamp: getFormattedDateTime()
+            };
+            activityLogs.unshift(logItem);
+            localStorage.setItem('clinic_activity_logs', JSON.stringify(activityLogs));
+            renderActivityLogs();
+        }
+
+        function handleLogin() {
+            const u = document.getElementById('username').value.trim();
+            const p = document.getElementById('password').value.trim();
+            const found = users.find(x => x.user === u && x.pass === p);
+
+            if (found) {
+                currentUser = found;
+                document.getElementById('login-section').classList.add('hidden');
+                document.getElementById('app-container').classList.remove('hidden');
+                document.getElementById('current-user-name').innerText = currentUser.name;
+                document.getElementById('user-role-badge').innerText = currentUser.role === 'admin' ? 'طبيب / مدير' : 'استقبال';
+
+                checkDailyAutoReset();
+                logActivity('تسجيل دخول', `قام الموظف (${currentUser.name}) بتسجيل الدخول`);
+
+                applyPermissions();
+                initProfDentalChart();
+                renderServicesSelect();
+                renderQueue();
+                renderArchiveTable(getCombinedAllRecords());
+                renderPatientsDir();
+                renderAppointments();
+                renderFinance();
+                renderDrugsSettings();
+                renderServicesSettings();
+                renderStaff();
+                renderActivityLogs();
+                populateRxPatients();
+                populateRxDrugsSelect();
+                bindRxCustomizer();
+            } else {
+                document.getElementById('login-error').innerText = "بيانات الدخول غير صحيحة!";
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        }
+
+        function applyPermissions() {
+            const p = currentUser.perms || [];
+            if(!p.includes('queue')) document.querySelectorAll('.nav-sec-queue').forEach(e => e.classList.add('hidden'));
+            if(!p.includes('archive')) document.querySelectorAll('.nav-sec-archive').forEach(e => e.classList.add('hidden'));
+            if(!p.includes('patients')) document.querySelectorAll('.nav-sec-patients').forEach(e => e.classList.add('hidden'));
+            if(!p.includes('appointments')) document.querySelectorAll('.nav-sec-appointments').forEach(e => e.classList.add('hidden'));
+            if(!p.includes('finance')) document.querySelectorAll('.nav-sec-finance').forEach(e => e.classList.add('hidden'));
+            if(!p.includes('rx')) document.querySelectorAll('.nav-sec-rx').forEach(e => e.classList.add('hidden'));
+            if(!p.includes('settings')) document.querySelectorAll('.nav-sec-settings').forEach(e => e.classList.add('hidden'));
+            if(currentUser.role !== 'admin') document.querySelectorAll('.admin-only').forEach(e => e.classList.add('hidden'));
+        }
+
+        function switchTab(tabName, el) {
+            document.querySelectorAll('.tab-content').forEach(e => e.classList.add('hidden'));
+            document.querySelectorAll('.sidebar .nav-link').forEach(e => e.classList.remove('active'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            if(el) el.classList.add('active');
+        }
+
+        function renderServicesSelect() {
+            const sel = document.getElementById('p-service-select');
+            sel.innerHTML = '<option value="">اختر الخدمة...</option>';
+            servicesDB.forEach(s => sel.innerHTML += `<option value="${s.name}" data-price="${s.price}">${s.name} (${s.price} EGP)</option>`);
+        }
+
+        function autoFillPrice() {
+            const sel = document.getElementById('p-service-select');
+            const opt = sel.options[sel.selectedIndex];
+            if(opt && opt.dataset.price) {
+                document.getElementById('p-total').value = opt.dataset.price;
+                document.getElementById('p-paid').value = opt.dataset.price;
+            }
+        }
+
+        function savePatientToQueue() {
+            const editIdx = parseInt(document.getElementById('edit-queue-index').value);
+            const name = document.getElementById('p-name').value.trim();
+            const age = document.getElementById('p-age').value.trim();
+            const phone = document.getElementById('p-phone').value.trim();
+            const service = document.getElementById('p-service-select').value || 'كشف';
+            const total = parseFloat(document.getElementById('p-total').value) || 0;
+            const paid = parseFloat(document.getElementById('p-paid').value) || 0;
+            const isoDate = getTodayISO();
+            const dateTimeFormatted = getFormattedDateTime();
+
+            if(!name || !phone) { alert("أدخل اسم المريض والهاتف!"); return; }
+
+            if(editIdx >= 0) {
+                queue[editIdx].name = name;
+                queue[editIdx].age = age;
+                queue[editIdx].phone = phone;
+                queue[editIdx].service = service;
+                queue[editIdx].total = total;
+                queue[editIdx].paid = paid;
+                queue[editIdx].due = total - paid;
+                document.getElementById('edit-queue-index').value = "-1";
+                document.getElementById('save-p-btn').innerText = "إضافة لطابور اليوم";
+                logActivity('تعديل مريض', `تعديل بيانات المريض (${name}) بالطابور اليومي`);
+            } else {
+                let chartData = {};
+                for(let i=1; i<=32; i++) chartData[i] = { cond: 'normal', note: '' };
+                queue.push({ id: Date.now(), name, age, phone, service, total, paid, due: total - paid, status: 'waiting', chart: chartData, isoDate: isoDate, date: dateTimeFormatted });
+                logActivity('إضافة مريض للطابور', `إضافة المريض (${name}) لطابور يوم (${isoDate})`);
+            }
+
+            localStorage.setItem('clinic_queue', JSON.stringify(queue));
+            resetPatientForm();
+            renderQueue();
+            renderPatientsDir();
+            renderFinance();
+            renderArchiveTable(getCombinedAllRecords());
+            populateRxPatients();
+        }
+
+        function editQueuePatient(idx) {
+            const p = queue[idx];
+            document.getElementById('edit-queue-index').value = idx;
+            document.getElementById('p-name').value = p.name;
+            document.getElementById('p-age').value = p.age;
+            document.getElementById('p-phone').value = p.phone;
+            document.getElementById('p-service-select').value = p.service;
+            document.getElementById('p-total').value = p.total;
+            document.getElementById('p-paid').value = p.paid;
+            document.getElementById('save-p-btn').innerText = "تحديث بيانات المريض";
+        }
+
+        function removeFromQueue(idx) {
+            if(confirm(`هل أنت تأكد من حذف المريض (${queue[idx].name}) من طابور اليوم؟`)) {
+                logActivity('حذف مريض من الطابور', `حذف (${queue[idx].name}) من طابور اليوم`);
+                queue.splice(idx, 1);
+                localStorage.setItem('clinic_queue', JSON.stringify(queue));
+                renderQueue();
+                renderPatientsDir();
+                renderFinance();
+            }
+        }
+
+        function finishExam(idx) {
+            queue[idx].status = 'done';
+            localStorage.setItem('clinic_queue', JSON.stringify(queue));
+            logActivity('إنهاء كشف', `إنهاء كشف المريض (${queue[idx].name})`);
+            renderQueue();
+        }
+
+        function resetPatientForm() {
+            document.getElementById('p-name').value = '';
+            document.getElementById('p-age').value = '';
+            document.getElementById('p-phone').value = '';
+            document.getElementById('p-total').value = '';
+            document.getElementById('p-paid').value = '';
+        }
+
+        function renderQueue() {
+            const tbody = document.getElementById('queue-tbody');
+            tbody.innerHTML = '';
+            queue.forEach((p, i) => {
+                let badge = `<span class="badge bg-warning text-dark">في الانتظار</span>`;
+                if(p.status === 'in') badge = `<span class="badge bg-primary">داخل العيادة</span>`;
+                if(p.status === 'done') badge = `<span class="badge bg-secondary">تم الكشف</span>`;
+
+                tbody.innerHTML += `<tr>
+                    <td>${i+1}</td>
+                    <td><strong>${p.name}</strong></td>
+                    <td><small class="text-muted">${p.service}</small></td>
+                    <td><small class="text-primary">${p.date || '--'}</small></td>
+                    <td>${p.total}</td>
+                    <td class="text-success">${p.paid}</td>
+                    <td>${badge}</td>
+                    <td>
+                        <button onclick="switchTab('patients'); openPatientProfile('${p.name}')" class="btn btn-sm btn-outline-primary py-0" title="ملف المريض"><i class="fa-solid fa-user-gear"></i></button>
+                        <button onclick="editQueuePatient(${i})" class="btn btn-sm btn-outline-secondary py-0" title="تعديل"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="removeFromQueue(${i})" class="btn btn-sm btn-outline-danger py-0" title="حذف من الطابور"><i class="fa-solid fa-trash"></i></button>
+                        ${p.status !== 'done' ? `<button onclick="finishExam(${i})" class="btn btn-sm btn-outline-success py-0"><i class="fa-solid fa-check me-1"></i>إنهاء</button>` : ''}
+                    </td>
+                </tr>`;
+            });
+        }
+
+        // --- أرشيف الكشوفات والبحث الشامل ---
+        function getCombinedAllRecords() {
+            return [...queue, ...archive];
+        }
+
+        function renderArchiveTable(records) {
+            const tbody = document.getElementById('archive-tbody');
+            tbody.innerHTML = '';
+
+            if (records.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">لا توجد سجلات مطابقة للبحث</td></tr>';
+                return;
+            }
+
+            records.forEach((r) => {
+                let badge = r.status === 'done' ? '<span class="badge bg-success">تم الكشف</span>' : '<span class="badge bg-secondary">مؤرشف</span>';
+                tbody.innerHTML += `<tr>
+                    <td><strong class="text-primary">${r.isoDate || r.date || '--'}</strong></td>
+                    <td><strong>${r.name}</strong></td>
+                    <td>${r.phone}</td>
+                    <td>${r.service}</td>
+                    <td>${r.total} EGP</td>
+                    <td class="text-success">${r.paid} EGP</td>
+                    <td>${badge}</td>
+                    <td>
+                        <button onclick="switchTab('patients'); openPatientProfile('${r.name}')" class="btn btn-sm btn-outline-primary py-0"><i class="fa-solid fa-folder-open me-1"></i>السجل الكامل</button>
+                        <button onclick="deleteSingleArchiveRecord(${r.id})" class="btn btn-sm btn-outline-danger py-0"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`;
+            });
+        }
+
+        function searchArchive() {
+            const nameQ = document.getElementById('archive-search-name').value.trim().toLowerCase();
+            const dateQ = document.getElementById('archive-search-date').value;
+
+            const combined = getCombinedAllRecords();
+            const filtered = combined.filter(r => {
+                const matchName = !nameQ || r.name.toLowerCase().includes(nameQ) || (r.phone && r.phone.includes(nameQ));
+                const matchDate = !dateQ || r.isoDate === dateQ || (r.date && r.date.includes(dateQ));
+                return matchName && matchDate;
+            });
+
+            renderArchiveTable(filtered);
+        }
+
+        function clearArchiveSearch() {
+            document.getElementById('archive-search-name').value = '';
+            document.getElementById('archive-search-date').value = '';
+            renderArchiveTable(getCombinedAllRecords());
+        }
+
+        function deleteSingleArchiveRecord(id) {
+            if(!confirm("هل أنت تأكد من حذف هذا الكشف المؤرشف نهائياً؟")) return;
+
+            queue = queue.filter(x => x.id !== id);
+            archive = archive.filter(x => x.id !== id);
+            localStorage.setItem('clinic_queue', JSON.stringify(queue));
+            localStorage.setItem('clinic_archive', JSON.stringify(archive));
+
+            logActivity('حذف سجل من الأرشيف', `حذف كشف مؤرشف برقم (${id})`);
+            searchArchive();
+            renderPatientsDir();
+            renderFinance();
+        }
+
+        // --- دليل المرضى المتقدم والحذف الكلي ---
+        function renderPatientsDir() {
+            const tbody = document.getElementById('patients-dir-tbody');
+            tbody.innerHTML = '';
+
+            let uniquePatients = {};
+            getCombinedAllRecords().forEach(p => {
+                if(!uniquePatients[p.name]) {
+                    uniquePatients[p.name] = { name: p.name, phone: p.phone, age: p.age, total: 0, paid: 0, due: 0 };
+                }
+                uniquePatients[p.name].total += p.total;
+                uniquePatients[p.name].paid += p.paid;
+                uniquePatients[p.name].due += (p.total - p.paid);
+            });
+
+            Object.values(uniquePatients).forEach(p => {
+                tbody.innerHTML += `<tr class="patient-row" onclick="openPatientProfile('${p.name}')">
+                    <td><strong>${p.name}</strong></td>
+                    <td>${p.phone}</td>
+                    <td class="${p.due > 0 ? 'text-danger fw-bold' : 'text-success'}">${p.due} EGP</td>
+                </tr>`;
+            });
+        }
+
+        function filterPatientsList() {
+            const q = document.getElementById('patient-search-in').value.toLowerCase();
+            const rows = document.querySelectorAll('#patients-dir-tbody tr');
+            rows.forEach(r => {
+                const name = r.children[0].innerText.toLowerCase();
+                r.style.display = name.includes(q) ? '' : 'none';
+            });
+        }
+
+        function openPatientProfile(name) {
+            const pVisits = getCombinedAllRecords().filter(x => x.name === name);
+            if(pVisits.length === 0) return;
+
+            const p = pVisits[0];
+            activeProfilePatient = name;
+
+            document.getElementById('patient-profile-empty').classList.add('hidden');
+            document.getElementById('patient-profile-card').classList.remove('hidden');
+
+            document.getElementById('prof-p-name').innerText = p.name;
+            document.getElementById('prof-p-phone').innerText = p.phone;
+            document.getElementById('prof-p-age').innerText = p.age || '--';
+
+            renderPatientServicesTable(pVisits);
+            renderProfDentalChartData(p.chart || {});
+            renderPatientRxHistory(name);
+        }
+
+        function deletePatientCompletely() {
+            if(!activeProfilePatient) return;
+            if(confirm(`تحذير هام جداً:\nهل أنت متأكد من حذف المريض (${activeProfilePatient}) وكافة كشوفاته والحسابات الخاصة به نهائياً من العيادة؟`)) {
+                queue = queue.filter(x => x.name !== activeProfilePatient);
+                archive = archive.filter(x => x.name !== activeProfilePatient);
+                delete rxStore[activeProfilePatient];
+
+                localStorage.setItem('clinic_queue', JSON.stringify(queue));
+                localStorage.setItem('clinic_archive', JSON.stringify(archive));
+                localStorage.setItem('clinic_rx_store', JSON.stringify(rxStore));
+
+                logActivity('حذف مريض كلياً', `حذف المريض (${activeProfilePatient}) وكافة سجلاته وحساباته كلياً`);
+
+                document.getElementById('patient-profile-card').classList.add('hidden');
+                document.getElementById('patient-profile-empty').classList.remove('hidden');
+
+                renderQueue();
+                renderArchiveTable(getCombinedAllRecords());
+                renderPatientsDir();
+                renderFinance();
+                populateRxPatients();
+                alert("تم حذف المريض وكافة بياناته وسجلاته بنجاح!");
+            }
+        }
+
+        function switchProfTab(tabName, el) {
+            document.querySelectorAll('.prof-tab-pane').forEach(e => e.classList.add('hidden'));
+            document.querySelectorAll('#patient-profile-card .nav-link').forEach(e => e.classList.remove('active'));
+            document.getElementById(`prof-tab-${tabName}`).classList.remove('hidden');
+            if(el) el.classList.add('active');
+        }
+
+        function renderPatientServicesTable(pVisits) {
+            let tot = 0, pd = 0, du = 0;
+            const historyTbody = document.getElementById('prof-p-history');
+            historyTbody.innerHTML = '';
+
+            pVisits.forEach((v) => {
+                const itemDue = v.total - v.paid;
+                tot += v.total; pd += v.paid; du += itemDue;
+                historyTbody.innerHTML += `<tr>
+                    <td><small class="text-primary">${v.isoDate || v.date}</small></td>
+                    <td><strong>${v.service}</strong></td>
+                    <td class="fw-bold">${v.total} EGP</td>
+                    <td class="text-success fw-bold">${v.paid} EGP</td>
+                    <td class="${itemDue > 0 ? 'text-danger fw-bold' : 'text-muted'}">${itemDue} EGP</td>
+                    <td>
+                        <button onclick="editPatientAccountDetails(${v.id})" class="btn btn-sm btn-outline-primary py-0 fw-bold"><i class="fa-solid fa-file-pen me-1"></i>تعديل الحسابات</button>
+                    </td>
+                </tr>`;
+            });
+
+            document.getElementById('prof-p-total').innerText = tot + " EGP";
+            document.getElementById('prof-p-paid').innerText = pd + " EGP";
+            document.getElementById('prof-p-due').innerText = du + " EGP";
+        }
+
+        function editPatientAccountDetails(recordId) {
+            let item = queue.find(x => x.id === recordId) || archive.find(x => x.id === recordId);
+            if (!item) return;
+
+            const newTotalStr = prompt(`[تعديل الحسابات] - أدخل المبلغ المطلوب للإجراء (${item.service}):`, item.total);
+            if (newTotalStr === null) return;
+            const newPaidStr = prompt(`[تعديل الحسابات] - أدخل المبلغ المدفوع:`, item.paid);
+            if (newPaidStr === null) return;
+
+            item.total = parseFloat(newTotalStr) || 0;
+            item.paid = parseFloat(newPaidStr) || 0;
+            item.due = item.total - item.paid;
+
+            localStorage.setItem('clinic_queue', JSON.stringify(queue));
+            localStorage.setItem('clinic_archive', JSON.stringify(archive));
+            logActivity('تعديل حساب مريض', `تعديل حساب المريض (${item.name}) المجموع (${item.total} EGP)`);
+
+            renderQueue();
+            renderArchiveTable(getCombinedAllRecords());
+            renderPatientsDir();
+            renderFinance();
+            openPatientProfile(item.name);
+        }
+
+        function addExtraServiceToPatient() {
+            if (!activeProfilePatient) return;
+            const pVisits = getCombinedAllRecords().filter(x => x.name === activeProfilePatient);
+            if (pVisits.length === 0) return;
+            const ref = pVisits[0];
+
+            const servName = prompt("أدخل اسم الإجراء/الخدمة الجديدة:");
+            if (!servName) return;
+            const total = parseFloat(prompt("المبلغ المطلوب الكلي للخدمة:", "0")) || 0;
+            const paid = parseFloat(prompt("المبلغ المدفوع حالياً:", "0")) || 0;
+
+            const newRec = {
+                id: Date.now(),
+                name: ref.name,
+                age: ref.age,
+                phone: ref.phone,
+                service: servName,
+                total: total,
+                paid: paid,
+                due: total - paid,
+                status: 'done',
+                chart: ref.chart,
+                isoDate: getTodayISO(),
+                date: getFormattedDateTime()
+            };
+
+            queue.push(newRec);
+            localStorage.setItem('clinic_queue', JSON.stringify(queue));
+            logActivity('إضافة خدمة لمريض', `إضافة service (${servName}) للمريض (${ref.name})`);
+            renderQueue();
+            renderPatientsDir();
+            renderFinance();
+            openPatientProfile(ref.name);
+        }
+
+        // --- كارت الأسنان ---
+        function initProfDentalChart() {
+            const u = document.getElementById('prof-upper-teeth');
+            const l = document.getElementById('prof-lower-teeth');
+            u.innerHTML = ''; l.innerHTML = '';
+            for(let i=1; i<=16; i++) u.innerHTML += `<button id="prof-tooth-${i}" onclick="selectProfTooth(${i})" class="tooth-btn">${i}</button>`;
+            for(let i=17; i<=32; i++) l.innerHTML += `<button id="prof-tooth-${i}" onclick="selectProfTooth(${i})" class="tooth-btn">${i}</button>`;
+        }
+
+        function renderProfDentalChartData(chart) {
+            for(let i=1; i<=32; i++) {
+                const btn = document.getElementById(`prof-tooth-${i}`);
+                if (!btn) continue;
+                btn.className = 'tooth-btn';
+                const c = chart[i] ? chart[i].cond : 'normal';
+                if(c === 'caries') btn.classList.add('tooth-caries');
+                if(c === 'filled') btn.classList.add('tooth-filled');
+                if(c === 'endo') btn.classList.add('tooth-endo');
+                if(c === 'crown') btn.classList.add('tooth-crown');
+                if(c === 'missing') btn.classList.add('tooth-missing');
+            }
+        }
+
+        function selectProfTooth(num) {
+            if(!activeProfilePatient) return;
+            profSelectedToothNum = num;
+            document.getElementById('prof-tooth-num-disp').innerText = num;
+            document.getElementById('prof-tooth-cond').disabled = false;
+            document.getElementById('prof-tooth-note').disabled = false;
+            document.getElementById('prof-save-tooth-btn').disabled = false;
+
+            const pVisits = getCombinedAllRecords().filter(x => x.name === activeProfilePatient);
+            const chart = pVisits[0].chart || {};
+            const t = chart[num] || { cond: 'normal', note: '' };
+
+            document.getElementById('prof-tooth-cond').value = t.cond;
+            document.getElementById('prof-tooth-note').value = t.note;
+        }
+
+        function saveProfToothDetails() {
+            if(!activeProfilePatient || profSelectedToothNum === null) return;
+            const cond = document.getElementById('prof-tooth-cond').value;
+            const note = document.getElementById('prof-tooth-note').value;
+
+            const updateChart = (arr) => {
+                arr.forEach(p => {
+                    if(p.name === activeProfilePatient) {
+                        if(!p.chart) p.chart = {};
+                        p.chart[profSelectedToothNum] = { cond, note };
+                    }
+                });
+            };
+
+            updateChart(queue);
+            updateChart(archive);
+
+            localStorage.setItem('clinic_queue', JSON.stringify(queue));
+            localStorage.setItem('clinic_archive', JSON.stringify(archive));
+            logActivity('تحديث السن', `تحديث السن رقم (${profSelectedToothNum}) للمريض (${activeProfilePatient})`);
+            openPatientProfile(activeProfilePatient);
+            alert("تم حفظ وتحديث كارت الأسنان بنجاح!");
+        }
+
+        // --- سجل الروشتات ---
+        function renderPatientRxHistory(name) {
+            const container = document.getElementById('prof-rx-container');
+            container.innerHTML = '';
+            const rxList = rxStore[name] || [];
+
+            if(rxList.length === 0) {
+                container.innerHTML = '<p class="text-muted">لا توجد روشتات مسجلة سابقة لهذا المريض.</p>';
+                return;
+            }
+
+            rxList.forEach((rx, idx) => {
+                let drugsFormatted = Array.isArray(rx.drugs) ? rx.drugs.map(d => `- ${d.name} : ${d.dose}`).join('\n') : rx.drugs;
+                container.innerHTML += `<div class="card p-3 mb-2 border">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <strong class="text-primary"><i class="fa-solid fa-file-prescription me-1"></i>روشتة بتاريخ: ${rx.date}</strong>
+                        <button onclick="loadRxToEdit('${name}', ${idx})" class="btn btn-sm btn-outline-primary py-0"><i class="fa-solid fa-pen-to-square me-1"></i>تعديل / فتح للطباعة</button>
+                    </div>
+                    <div><strong>التشخيص:</strong> ${rx.diag || 'غير محدد'}</div>
+                    <div class="mt-1 bg-light p-2 rounded"><strong>الأدوية والتعليمات:</strong><br><span style="white-space: pre-line;">${drugsFormatted}</span></div>
+                </div>`;
+            });
+        }
+
+        function editCurrentPatientRxFromProfile() {
+            if(!activeProfilePatient) return;
+            switchTab('prescription');
+            document.getElementById('rx-patient-select').value = activeProfilePatient;
+            document.getElementById('rx-out-name').innerText = activeProfilePatient;
+            document.getElementById('rx-out-date').innerText = getFormattedDateTime();
+
+            const rxList = rxStore[activeProfilePatient] || [];
+            if(rxList.length > 0) {
+                const last = rxList[rxList.length - 1];
+                document.getElementById('rx-diag').value = last.diag;
+                document.getElementById('rx-out-diag').innerText = last.diag;
+                activeRxDrugsList = Array.isArray(last.drugs) ? [...last.drugs] : parseDrugsTextToArray(last.drugs);
+            } else {
+                activeRxDrugsList = [];
+            }
+            renderActiveRxDrugsList();
+        }
+
+        function loadRxToEdit(name, rxIdx) {
+            switchTab('prescription');
+            document.getElementById('rx-patient-select').value = name;
+            document.getElementById('rx-out-name').innerText = name;
+            
+            const rx = rxStore[name][rxIdx];
+            document.getElementById('rx-diag').value = rx.diag;
+            document.getElementById('rx-out-diag').innerText = rx.diag;
+            document.getElementById('rx-out-date').innerText = rx.date || getFormattedDateTime();
+            
+            activeRxDrugsList = Array.isArray(rx.drugs) ? [...rx.drugs] : parseDrugsTextToArray(rx.drugs);
+            renderActiveRxDrugsList();
+        }
+
+        function parseDrugsTextToArray(text) {
+            if (!text) return [];
+            return text.split('\n').filter(line => line.trim() !== '').map(line => {
+                let parts = line.replace(/^- /, '').split(' : ');
+                return { name: parts[0] || '', dose: parts[1] || '' };
+            });
+        }
+
+        function payExtraFromProfile() {
+            if(!activeProfilePatient) return;
+            const amt = prompt(`أدخل المبلغ المحصل لحساب المريض (${activeProfilePatient}):`);
+            if(amt && !isNaN(amt)) {
+                let rem = parseFloat(amt);
+                const payLogic = (arr) => {
+                    arr.forEach(p => {
+                        let due = p.total - p.paid;
+                        if(p.name === activeProfilePatient && due > 0 && rem > 0) {
+                            let pay = Math.min(due, rem);
+                            p.paid += pay;
+                            p.due -= pay;
+                            rem -= pay;
+                        }
+                    });
+                };
+
+                payLogic(queue);
+                payLogic(archive);
+
+                localStorage.setItem('clinic_queue', JSON.stringify(queue));
+                localStorage.setItem('clinic_archive', JSON.stringify(archive));
+                logActivity('تحصيل دفعة مالية', `تحصيل (${amt} EGP) من المريض (${activeProfilePatient})`);
+                renderQueue();
+                renderPatientsDir();
+                renderFinance();
+                openPatientProfile(activeProfilePatient);
+                alert("تم تحصيل المبلغ وتحديث كشف الحساب بنجاح!");
+            }
+        }
+
+        // --- المواعيد والمالية ---
+        function addAppointment() {
+            const name = document.getElementById('app-name').value.trim();
+            const phone = document.getElementById('app-phone').value.trim();
+            const date = document.getElementById('app-date').value;
+            const time = document.getElementById('app-time').value;
+            if(!name || !date) { alert("أدخل بيانات الحجز المسبق!"); return; }
+            appointments.push({ id: Date.now(), name, phone, date, time });
+            localStorage.setItem('clinic_appointments', JSON.stringify(appointments));
+            logActivity('حجز مسبق', `حجز جديد للمريض (${name}) بتاريخ (${date})`);
+            renderAppointments();
+            document.getElementById('app-name').value = '';
+            document.getElementById('app-phone').value = '';
+            document.getElementById('app-date').value = '';
+            document.getElementById('app-time').value = '';
+            alert("تم تسجيل الحجز المسبق بنجاح!");
+        }
+
+        function renderAppointments() {
+            const tbody = document.getElementById('app-tbody');
+            tbody.innerHTML = '';
+            appointments.forEach((a, i) => {
+                tbody.innerHTML += `<tr>
+                    <td><strong>${a.name}</strong></td>
+                    <td>${a.phone}</td>
+                    <td><span class="badge bg-light text-dark border">${a.date}</span></td>
+                    <td><span class="badge bg-info text-dark">${a.time || 'غير محدد'}</span></td>
+                    <td>
+                        <button onclick="checkInApp(${i})" class="btn btn-success btn-sm"><i class="fa-solid fa-arrow-right-to-bracket me-1"></i>طابور اليوم</button>
+                        <button onclick="deleteAppointment(${i})" class="btn btn-danger btn-sm"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`;
+            });
+        }
+
+        function deleteAppointment(idx) {
+            if(confirm(`هل أنت تأكد من حذف حجز المريض (${appointments[idx].name})؟`)) {
+                logActivity('حذف حجز', `حذف حجز المريض (${appointments[idx].name})`);
+                appointments.splice(idx, 1);
+                localStorage.setItem('clinic_appointments', JSON.stringify(appointments));
+                renderAppointments();
+            }
+        }
+
+        function checkInApp(idx) {
+            const a = appointments[idx];
+            document.getElementById('p-name').value = a.name;
+            document.getElementById('p-phone').value = a.phone;
+            logActivity('تحويل حجز', `تحويل الحجز المسبق للمريض (${a.name}) إلى الطابور`);
+            switchTab('dashboard');
+        }
+
+        function renderFinance() {
+            let tot = 0, pd = 0, du = 0;
+            const tbody = document.getElementById('finance-tbody');
+            tbody.innerHTML = '';
+            getCombinedAllRecords().forEach((p, i) => {
+                let itemDue = p.total - p.paid;
+                tot += p.total; pd += p.paid; du += itemDue;
+                tbody.innerHTML += `<tr>
+                    <td><strong>${p.name}</strong></td>
+                    <td><small class="text-primary">${p.isoDate || p.date || '--'}</small></td>
+                    <td>${p.service}</td>
+                    <td>${p.total} EGP</td>
+                    <td class="text-success">${p.paid} EGP</td>
+                    <td class="text-danger fw-bold">${itemDue} EGP</td>
+                    <td><button onclick="payExtraFromFinance('${p.name}')" class="btn btn-outline-success btn-sm"><i class="fa-solid fa-hand-holding-dollar me-1"></i>تحصيل</button></td>
+                </tr>`;
+            });
+            document.getElementById('fin-total').innerText = tot + " EGP";
+            document.getElementById('fin-paid').innerText = pd + " EGP";
+            document.getElementById('fin-due').innerText = du + " EGP";
+        }
+
+        function payExtraFromFinance(patientName) {
+            activeProfilePatient = patientName;
+            payExtraFromProfile();
+        }
+
+        // --- إعدادات الأدوية والأسعار ---
+        function addDrugSetting() {
+            const name = document.getElementById('drug-name-in').value.trim();
+            const dose = document.getElementById('drug-dose-in').value.trim();
+            if(!name) return;
+            drugsDB.push({ name, dose });
+            localStorage.setItem('clinic_drugs', JSON.stringify(drugsDB));
+            renderDrugsSettings();
+            populateRxDrugsSelect();
+            document.getElementById('drug-name-in').value = '';
+            document.getElementById('drug-dose-in').value = '';
+        }
+
+        function renderDrugsSettings() {
+            const tbody = document.getElementById('drugs-settings-tbody');
+            tbody.innerHTML = '';
+            drugsDB.forEach((d, i) => {
+                tbody.innerHTML += `<tr><td><strong>${d.name}</strong></td><td>${d.dose}</td><td><button onclick="deleteDrug(${i})" class="btn btn-danger btn-sm py-0"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+            });
+        }
+
+        function deleteDrug(i) { drugsDB.splice(i, 1); localStorage.setItem('clinic_drugs', JSON.stringify(drugsDB)); renderDrugsSettings(); populateRxDrugsSelect(); }
+
+        function addServiceSetting() {
+            const name = document.getElementById('serv-name-in').value.trim();
+            const price = parseFloat(document.getElementById('serv-price-in').value) || 0;
+            if(!name) return;
+            servicesDB.push({ name, price });
+            localStorage.setItem('clinic_services', JSON.stringify(servicesDB));
+            renderServicesSettings();
+            renderServicesSelect();
+            document.getElementById('serv-name-in').value = '';
+            document.getElementById('serv-price-in').value = '';
+        }
+
+        function renderServicesSettings() {
+            const tbody = document.getElementById('services-settings-tbody');
+            tbody.innerHTML = '';
+            servicesDB.forEach((s, i) => {
+                tbody.innerHTML += `<tr><td><strong>${s.name}</strong></td><td>${s.price} EGP</td><td><button onclick="deleteService(${i})" class="btn btn-danger btn-sm py-0"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+            });
+        }
+
+        function deleteService(i) { servicesDB.splice(i, 1); localStorage.setItem('clinic_services', JSON.stringify(servicesDB)); renderServicesSettings(); renderServicesSelect(); }
+
+        // --- الروشتة الذكية ---
+        function populateRxPatients() {
+            const sel = document.getElementById('rx-patient-select');
+            sel.innerHTML = '<option value="">اختر المريض...</option>';
+            let uniqueNames = [...new Set(getCombinedAllRecords().map(p => p.name))];
+            uniqueNames.forEach(name => sel.innerHTML += `<option value="${name}">${name}</option>`);
+
+            sel.onchange = function() {
+                document.getElementById('rx-out-name').innerText = this.value || '------------------';
+                document.getElementById('rx-out-date').innerText = getFormattedDateTime();
+                
+                if(this.value && rxStore[this.value] && rxStore[this.value].length > 0) {
+                    const last = rxStore[this.value][rxStore[this.value].length - 1];
+                    document.getElementById('rx-diag').value = last.diag;
+                    document.getElementById('rx-out-diag').innerText = last.diag;
+                    activeRxDrugsList = Array.isArray(last.drugs) ? [...last.drugs] : parseDrugsTextToArray(last.drugs);
+                } else {
+                    activeRxDrugsList = [];
+                }
+                renderActiveRxDrugsList();
+            };
+            document.getElementById('rx-diag').oninput = function() { document.getElementById('rx-out-diag').innerText = this.value; };
+        }
+
+        function populateRxDrugsSelect() {
+            const sel = document.getElementById('rx-drug-selector');
+            sel.innerHTML = '<option value="">اختر دواء لإضافته للروشتة...</option>';
+            drugsDB.forEach((d, i) => sel.innerHTML += `<option value="${i}">${d.name} - ${d.dose}</option>`);
+        }
+
+        function addSelectedDrugToRx() {
+            const sel = document.getElementById('rx-drug-selector');
+            if(sel.value === "") return;
+            const d = drugsDB[sel.value];
+            activeRxDrugsList.push({ name: d.name, dose: d.dose });
+            renderActiveRxDrugsList();
+        }
+
+        function addCustomDrugToRx() {
+            const name = document.getElementById('custom-drug-name').value.trim();
+            const dose = document.getElementById('custom-drug-dose').value.trim();
+            if(!name) { alert("أدخل اسم الدواء المخصص!"); return; }
+            activeRxDrugsList.push({ name, dose });
+            renderActiveRxDrugsList();
+            document.getElementById('custom-drug-name').value = '';
+            document.getElementById('custom-drug-dose').value = '';
+        }
+
+        function removeRxDrug(index) {
+            activeRxDrugsList.splice(index, 1);
+            renderActiveRxDrugsList();
+        }
+
+        function editRxDrug(index) {
+            const item = activeRxDrugsList[index];
+            const newName = prompt("تعديل اسم الدواء:", item.name);
+            if(newName === null) return;
+            const newDose = prompt("تعديل الجرعة والتعليمات:", item.dose);
+            if(newDose === null) return;
+
+            activeRxDrugsList[index] = { name: newName, dose: newDose };
+            renderActiveRxDrugsList();
+        }
+
+        function renderActiveRxDrugsList() {
+            const tbody = document.getElementById('active-rx-drugs-list');
+            const outArea = document.getElementById('rx-out-drugs');
+            tbody.innerHTML = '';
+
+            if (activeRxDrugsList.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="2" class="text-center text-muted">لم يتم إضافة أدوية بعد</td></tr>';
+                outArea.innerText = '';
+                return;
+            }
+
+            let previewText = '';
+            activeRxDrugsList.forEach((d, i) => {
+                previewText += `- ${d.name} : ${d.dose}\n`;
+                tbody.innerHTML += `<tr>
+                    <td><strong>${d.name}</strong><br><small class="text-muted">${d.dose}</small></td>
+                    <td class="text-center">
+                        <button onclick="editRxDrug(${i})" class="btn btn-sm btn-outline-primary py-0 me-1" title="تعديل"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="removeRxDrug(${i})" class="btn btn-sm btn-outline-danger py-0" title="حذف الدواء"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`;
+            });
+
+            outArea.innerText = previewText;
+        }
+
+        function saveAndPrintRx() {
+            const patientName = document.getElementById('rx-patient-select').value || 'مريض غير محدد';
+            const diag = document.getElementById('rx-diag').value;
+            const dateTime = getFormattedDateTime();
+
+            document.getElementById('rx-out-date').innerText = dateTime;
+
+            if (patientName !== 'مريض غير محدد') {
+                if(!rxStore[patientName]) rxStore[patientName] = [];
+                rxStore[patientName].push({ date: dateTime, diag, drugs: [...activeRxDrugsList] });
+                localStorage.setItem('clinic_rx_store', JSON.stringify(rxStore));
+            }
+
+            logActivity('إصدار روشتة', `إصدار روشتة للمريض (${patientName})`);
+            window.print();
+        }
+
+        function bindRxCustomizer() {
+            document.getElementById('rx-header-text').oninput = function() { document.getElementById('rx-out-header-text').innerText = this.value; };
+            document.getElementById('rx-footer-text').oninput = function() { document.getElementById('rx-out-footer-text').innerText = this.value; };
+            document.getElementById('header-logo-input').onchange = function(e) {
+                const file = e.target.files[0];
+                if(file) {
+                    const reader = new FileReader();
+                    reader.onload = function(evt) { document.getElementById('header-logo-container').innerHTML = `<img src="${evt.target.result}" style="max-height: 75px;">`; };
+                    reader.readAsDataURL(file);
+                }
+            };
+            document.getElementById('watermark-logo-input').onchange = function(e) {
+                const file = e.target.files[0];
+                if(file) {
+                    const reader = new FileReader();
+                    reader.onload = function(evt) {
+                        const wm = document.getElementById('rx-watermark-img');
+                        wm.src = evt.target.result;
+                        wm.classList.remove('hidden');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+        }
+
+        // --- إدارة الموظفين الحرة ---
+        function addStaffUser() {
+            const name = document.getElementById('staff-name').value;
+            const user = document.getElementById('staff-user').value;
+            const pass = document.getElementById('staff-pass').value;
+            if(!name || !user || !pass) return;
+
+            let perms = [];
+            if(document.getElementById('perm-queue').checked) perms.push('queue');
+            if(document.getElementById('perm-archive').checked) perms.push('archive');
+            if(document.getElementById('perm-patients').checked) perms.push('patients');
+            if(document.getElementById('perm-appointments').checked) perms.push('appointments');
+            if(document.getElementById('perm-finance').checked) perms.push('finance');
+            if(document.getElementById('perm-rx').checked) perms.push('rx');
+            if(document.getElementById('perm-settings').checked) perms.push('settings');
+
+            users.push({ name, user, pass, role: 'reception', perms });
+            localStorage.setItem('clinic_users', JSON.stringify(users));
+            logActivity('إضافة موظف', `إضافة حساب جديد للموظف (${name})`);
+            renderStaff();
+            document.getElementById('staff-name').value = '';
+            document.getElementById('staff-user').value = '';
+            document.getElementById('staff-pass').value = '';
+        }
+
+        function renderStaff() {
+            const tbody = document.getElementById('staff-tbody');
+            tbody.innerHTML = '';
+            users.forEach((u, i) => {
+                tbody.innerHTML += `<tr>
+                    <td><strong>${u.name}</strong></td>
+                    <td>${u.user}</td>
+                    <td><small class="text-muted">${(u.perms || []).join(', ')}</small></td>
+                    <td>${i > 0 ? `<button onclick="deleteStaffUser(${i})" class="btn btn-danger btn-sm py-0 fw-bold"><i class="fa-solid fa-user-xmark me-1"></i>حذف الموظف</button>` : '<span class="badge bg-primary">حساب المالك الرئيسي</span>'}</td>
+                </tr>`;
+            });
+        }
+
+        function deleteStaffUser(index) {
+            const targetUser = users[index];
+            if(confirm(`هل أنت تأكد من حذف حساب الموظف (${targetUser.name}) وإلغاء صلاحية دخوله للنظام تماماً؟`)) {
+                logActivity('حذف موظف', `قام الطبيب بحذف الموظف (${targetUser.name}) من النظام`);
+                users.splice(index, 1);
+                localStorage.setItem('clinic_users', JSON.stringify(users));
+                renderStaff();
+                alert("تم حذف الموظف بنجاح!");
+            }
+        }
+
+        function renderActivityLogs() {
+            const tbody = document.getElementById('activity-logs-tbody');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            if (activityLogs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">لا توجد حركات مسجلة حتى الآن</td></tr>';
+                return;
+            }
+            activityLogs.forEach((log) => {
+                tbody.innerHTML += `<tr>
+                    <td>#${log.id}</td>
+                    <td><strong class="text-primary">${log.userName}</strong></td>
+                    <td><span class="badge bg-info text-dark">${log.action}</span></td>
+                    <td>${log.details}</td>
+                    <td><small class="text-muted"><i class="fa-regular fa-clock me-1"></i>${log.timestamp}</small></td>
+                </tr>`;
+            });
+        }
+
+        function callNextPatient() {
+            const next = queue.find(p => p.status === 'waiting');
+            if(!next) { alert("الطابور اليومي فارغ!"); return; }
+            queue.forEach(p => { if(p.status === 'in') p.status = 'done'; });
+            next.status = 'in';
+            renderQueue();
+            logActivity('نداء صوتي', `النداء على المريض (${next.name})`);
+            const ut = new SpeechSynthesisUtterance(`Next patient ${next.name}`);
+            ut.lang = 'en-US';
+            window.speechSynthesis.speak(ut);
+        }
+
+        function logout() {
+            logActivity('تسجيل خروج', `تسجيل الخروج للموظف (${currentUser.name})`);
+            location.reload();
+        }
+    </script>
+</body>
+</html>
